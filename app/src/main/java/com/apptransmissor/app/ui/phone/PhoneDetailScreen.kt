@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.apptransmissor.app.core.util.Formatters
 import com.apptransmissor.app.data.model.Episode
 import com.apptransmissor.app.data.model.MediaItem
-import com.apptransmissor.app.data.repository.MediaRepository
+import com.apptransmissor.app.content.CatalogRepository
 import com.apptransmissor.app.ui.common.PosterImage
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,7 +44,7 @@ fun PhoneDetailScreen(
     onBack: () -> Unit,
     onPlay: (episodeId: String?, sourceIndex: Int) -> Unit
 ) {
-    val item = remember(mediaId) { MediaRepository.findById(mediaId) }
+    val item = remember(mediaId) { CatalogRepository.findById(mediaId) }
 
     if (item == null) {
         Scaffold(topBar = {

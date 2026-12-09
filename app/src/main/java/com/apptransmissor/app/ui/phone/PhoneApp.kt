@@ -2,6 +2,7 @@ package com.apptransmissor.app.ui.phone
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Settings
@@ -28,6 +29,7 @@ object Routes {
     const val HOME = "home"
     const val CATALOG = "catalog"
     const val CAST = "cast"
+    const val EXTENSIONS = "extensions"
     const val SETTINGS = "settings"
 
     const val DETAIL = "detail/{mediaId}"
@@ -46,7 +48,7 @@ fun PhoneApp() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    val topLevel = setOf(Routes.HOME, Routes.CATALOG, Routes.CAST, Routes.SETTINGS)
+    val topLevel = setOf(Routes.HOME, Routes.CATALOG, Routes.CAST, Routes.EXTENSIONS, Routes.SETTINGS)
 
     Scaffold(
         bottomBar = {
@@ -71,6 +73,12 @@ fun PhoneApp() {
                         label = { Text(stringResource(R.string.nav_transmitir)) }
                     )
                     NavigationBarItem(
+                        selected = currentRoute == Routes.EXTENSIONS,
+                        onClick = { navController.navigateTop(Routes.EXTENSIONS) },
+                        icon = { Icon(Icons.Filled.Extension, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_extensoes)) }
+                    )
+                    NavigationBarItem(
                         selected = currentRoute == Routes.SETTINGS,
                         onClick = { navController.navigateTop(Routes.SETTINGS) },
                         icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
@@ -86,7 +94,12 @@ fun PhoneApp() {
             modifier = Modifier.padding(padding)
         ) {
             composable(Routes.HOME) {
-                PhoneHomeScreen(onOpen = { navController.navigate(Routes.detail(it)) })
+                PhoneHomeScreen(
+                    onOpen = { navController.navigate(Routes.detail(it)) },
+                    onPlay = { id, episodeId, source ->
+                        navController.navigate(Routes.player(id, episodeId, source))
+                    }
+                )
             }
 
             composable(Routes.CATALOG) {
@@ -95,6 +108,10 @@ fun PhoneApp() {
 
             composable(Routes.CAST) {
                 PhoneCastScreen()
+            }
+
+            composable(Routes.EXTENSIONS) {
+                PhoneExtensionsScreen()
             }
 
             composable(Routes.SETTINGS) {

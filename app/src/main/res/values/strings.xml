@@ -16,7 +16,20 @@
     <string name="nav_inicio">Início</string>
     <string name="nav_catalogo">Catálogo</string>
     <string name="nav_transmitir">Transmitir</string>
+    <string name="nav_extensoes">Extensões</string>
     <string name="nav_ajustes">Ajustes</string>
+
+    <!-- Extensões / provedores de conteúdo -->
+    <string name="extensoes_titulo">Extensões</string>
+    <string name="extensoes_descricao">Ative provedores externos colando a URL de um manifesto ou catálogo (JSON). O conteúdo aparece na tela inicial.</string>
+    <string name="extensoes_url_hint">URL do repositório ou provedor</string>
+    <string name="extensoes_adicionar">Adicionar e ativar</string>
+    <string name="extensoes_ativas">Extensões ativas</string>
+    <string name="extensoes_nenhuma">Nenhuma extensão ativa. Cole uma URL acima para começar.</string>
+    <string name="extensoes_remover">Remover</string>
+    <string name="extensoes_atualizar">Atualizar catálogo</string>
+    <string name="extensoes_carregando">Baixando catálogo…</string>
+    <string name="extensoes_itens">%1$d itens</string>
     <string name="transmitir_titulo">Transmitir para TV</string>
     <string name="transmitir_procurando">Procurando dispositivos na rede…</string>
     <string name="transmitir_nenhum">Nenhum dispositivo encontrado. Abra o AppTransmissor na TV.</string>
@@ -35,4 +48,10 @@
     <string name="tv_tab_dispositivos">Transmitir</string>
     <string name="tv_receptor_ativo">Receptor ativo nesta TV</string>
     <string name="tv_instrucao">Use o controle remoto: setas para navegar, OK para selecionar e Voltar para sair.</string>
+    <string name="tv_tab_inicio">Início</string>
+    <string name="tv_tab_extensoes">Extensões</string>
+    <string name="tv_destaque">Destaque</string>
+    <string name="home_reproduzir">Reproduzir</string>
+    <string name="home_detalhes">Detalhes</string>
+    <string name="home_carregando">Carregando catálogo…</string>
 </resources>

@@ -47,7 +47,7 @@ import com.apptransmissor.app.R
 import com.apptransmissor.app.ServiceLocator
 import com.apptransmissor.app.cast.CastTransport
 import com.apptransmissor.app.core.util.Formatters
-import com.apptransmissor.app.data.repository.MediaRepository
+import com.apptransmissor.app.content.CatalogRepository
 import com.apptransmissor.app.playback.PlaybackState
 import com.apptransmissor.app.playback.VideoQuality
 import com.apptransmissor.app.transmit.DiscoveredDevice
@@ -82,7 +82,7 @@ fun PhoneCastScreen() {
 
     val item = ServiceLocator.remoteItem
     val episode = ServiceLocator.remoteEpisode
-    val nextEpisode = item?.let { MediaRepository.nextEpisode(it, episode?.id) }
+    val nextEpisode = item?.let { CatalogRepository.nextEpisode(it, episode?.id) }
 
     fun send(command: RemoteCommand) {
         val device = connectedDevice ?: return
