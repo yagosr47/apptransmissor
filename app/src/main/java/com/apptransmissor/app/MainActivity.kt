@@ -36,4 +36,16 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /**
+     * Saiu do app (Home do sistema, tela desligada etc.): a TV **para a reprodução,
+     * inclusive o som** (fica pausada no ponto em que estava, para continuar
+     * depois). No celular o player local já é liberado ao sair da tela.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (ServiceLocator.posture == DevicePosture.TV) {
+            ServiceLocator.tvReceiver?.orchestrator?.controller?.pause()
+        }
+    }
 }

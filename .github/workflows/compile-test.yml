@@ -1,0 +1,32 @@
+name: Teste de compilação
+
+# Workflow temporário de validação (removido antes do PR).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle 8.13
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.13'
+
+      - name: Compilar
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Testes
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace

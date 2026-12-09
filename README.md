@@ -100,6 +100,23 @@ Como o controle remoto não tem touchscreen, `core/ui/focus/TvVirtualCursor.kt` 
 A integração é declarativa: `TvApp` envolve a UI com `TvCursorHost` e cada elemento
 clicável usa `Modifier.tvCursorTarget { ... }` (home, detalhe e player).
 
+#### Player da TV (auto-hide, seek com prévia)
+
+O `ui/tv/TvPlayerScreen.kt` desenha a interface por cima do `PlayerView` do Media3:
+
+- **Auto-hide**: a barra superior (botão Voltar + título) e os comandos inferiores
+  aparecem ao abrir e **se escondem sozinhos após 4 s** sem uso. Qualquer tecla do
+  D-pad ou clique (a bolinha do cursor) os faz voltar.
+- **Barra de progresso**: ←/→ escolhem o tempo **sem alterar a reprodução**; o tempo
+  exibido mostra o valor escolhido e o seek só é aplicado ao apertar **OK/Enter**.
+  Um segundo `ExoPlayer` mudo (`res/layout/tv_preview_player.xml`, `texture_view`)
+  exibe a **prévia da cena** do instante escolhido antes de confirmar.
+- **Comandos**: Voltar, −10 s, Play/Pausar, +10 s, Qualidade, Áudio e Legenda —
+  com ícone + rótulo e realce de foco claro. Nenhuma informação técnica
+  (frame/pts/resolução) é exibida.
+- **Saída**: sair do player (Voltar) ou do app (`onStop`) **para a reprodução,
+  inclusive o som**.
+
 #### Busca e "Minha lista"
 
 A Home (TV e celular) tem um campo de **busca** que filtra o catálogo por título e gênero
