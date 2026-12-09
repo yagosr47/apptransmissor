@@ -61,7 +61,7 @@
 
         <!-- Provedor de opções do Google Cast (ID do receiver) -->
         <meta-data
-            android:name="com.google.android.gms.cast.framework.CastOptionsProvider"
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="com.apptransmissor.app.cast.CastOptionsProviderImpl" />
     </application>
 

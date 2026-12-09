@@ -43,7 +43,7 @@ class LocalWebSocketServer(
         android.util.Log.i("TvReceiver", "Receptor WebSocket ativo na porta $port")
     }
 
-    fun broadcast(message: String) {
+    override fun broadcast(message: String) {
         clients.forEach { client -> runCatching { client.send(message) } }
     }
 
