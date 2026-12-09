@@ -43,6 +43,8 @@
     <string name="baixar_e_transmitir">Baixar e transmitir</string>
     <string name="baixando_progresso">Baixando… %1$s de %2$s</string>
     <string name="baixar_limite_5h">Limite por vídeo: 5 horas (arquivos diretos, sem transcodificar)</string>
+    <string name="upload_video">Enviar vídeo do celular</string>
+    <string name="upload_sem_ip">Não foi possível resolver o IP do celular na rede</string>
     <string name="fechar">Fechar</string>
     <string name="controle_remoto">Controle remoto</string>
     <string name="play_pause">Play / Pause</string>

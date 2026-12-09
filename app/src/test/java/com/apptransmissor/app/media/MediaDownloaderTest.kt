@@ -3,6 +3,7 @@ package com.apptransmissor.app.media
 import com.apptransmissor.app.media.download.DownloadLimits
 import com.apptransmissor.app.media.download.extensionFor
 import com.apptransmissor.app.media.download.fileNameFor
+import com.apptransmissor.app.media.local.uploadedFileName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -34,5 +35,13 @@ class MediaDownloaderTest {
         assertEquals("Meu-vdeo.mp4", fileNameFor("Meu vídeo!/", "https://x/a.mp4"))
         assertEquals("video.mp4", fileNameFor("   ", "https://x/a.mp4"))
         assertEquals("Filme-2024.mkv", fileNameFor("Filme 2024", "https://x/a.mkv"))
+    }
+
+    @Test
+    fun nomeDeArquivoDoUpload() {
+        assertEquals("Filme-2024.mp4", uploadedFileName("Filme 2024.mp4"))
+        assertEquals("video.mp4", uploadedFileName("   "))
+        assertEquals("Clip.mkv", uploadedFileName("Clip.mkv"))
+        assertEquals("Sem-extensao.mp4", uploadedFileName("Sem extensao"))
     }
 }
