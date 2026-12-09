@@ -46,7 +46,9 @@ class LocalFileUploader(private val context: Context) {
                     }
                 }
                 if (copied == 0L) error("Arquivo vazio")
-                target
+                // Deixa o MP4 "fast start" (moov antes do mdat) para a TV começar a
+                // exibir sem ler o arquivo inteiro. Não transcodifica.
+                Mp4FastStart.prepare(target)
             }.onFailure { error ->
                 runCatching { if (target.exists()) target.delete() }
                 android.util.Log.w("LocalFileUploader", "Falha ao importar: ${error.message}")

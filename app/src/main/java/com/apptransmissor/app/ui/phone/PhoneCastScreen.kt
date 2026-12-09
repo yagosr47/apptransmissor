@@ -90,11 +90,18 @@ fun PhoneCastScreen() {
     var manualIp by remember { mutableStateOf("") }
     var showTransmit by remember { mutableStateOf(false) }
     var pendingFile by remember { mutableStateOf<File?>(null) }
+    var pendingUrl by remember { mutableStateOf<String?>(null) }
     var uploadStatus by remember { mutableStateOf<String?>(null) }
+    var uploadInfo by remember { mutableStateOf<String?>(null) }
     var uploading by remember { mutableStateOf(false) }
+    /** Requisições que a TV fez ao servidor do celular (para saber se ela baixou). */
+    var sentBaseline by remember { mutableStateOf<Int?>(null) }
 
     val scope = rememberCoroutineScope()
     val uploader = remember { LocalFileUploader(context.applicationContext) }
+    val localServer = ServiceLocator.localMediaServer
+    val servedRequests by (localServer?.requests ?: remember { MutableStateFlow(0) })
+        .collectAsStateWithLifecycle()
 
     // "Upload": escolhe um vídeo que já está no celular e transmite para a TV.
     val filePicker = rememberLauncherForActivityResult(
@@ -104,14 +111,27 @@ fun PhoneCastScreen() {
         scope.launch {
             uploading = true
             uploadStatus = null
+            uploadInfo = null
+            sentBaseline = null
             uploader.import(uri).fold(
                 onSuccess = { file ->
-                    pendingFile = file
                     val url = ServiceLocator.localMediaUrl(file.name)
-                    if (url != null) {
-                        showTransmit = true
-                    } else {
-                        uploadStatus = context.getString(R.string.upload_sem_ip)
+                    when {
+                        url == null -> {
+                            pendingFile = null
+                            pendingUrl = null
+                            uploadStatus = context.getString(R.string.upload_sem_ip)
+                        }
+                        !ServiceLocator.probeLocalMedia(file.name) -> {
+                            pendingFile = null
+                            pendingUrl = null
+                            uploadStatus = context.getString(R.string.upload_falha_servidor)
+                        }
+                        else -> {
+                            pendingFile = file
+                            pendingUrl = url
+                            uploadInfo = context.getString(R.string.upload_pronto, url)
+                        }
                     }
                 },
                 onFailure = { uploadStatus = it.message }
@@ -164,11 +184,33 @@ fun PhoneCastScreen() {
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.upload_video))
                 }
+                uploadInfo?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
                 uploadStatus?.let {
                     Text(
                         it,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
+                    )
+                }
+                sentBaseline?.let { baseline ->
+                    val fetched = servedRequests > baseline
+                    Text(
+                        text = stringResource(
+                            if (fetched) R.string.upload_tv_baixou
+                            else R.string.upload_tv_nao_baixou
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (fetched) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        }
                     )
                 }
             }
@@ -367,13 +409,15 @@ fun PhoneCastScreen() {
         }
 
         val localFile = pendingFile
-        if (showTransmit && localFile != null) {
+        val localUrl = pendingUrl
+        if (showTransmit && localFile != null && localUrl != null) {
             // Upload do celular: transmite o arquivo local já copiado para a pasta da TV.
             TransmitPickerDialog(
                 devicesFlow = transmitter?.devices,
                 mode = TransmitMode.DIRECT,
+                allowCast = false,
                 directRequest = PlayRequest(
-                    url = ServiceLocator.localMediaUrl(localFile.name).orEmpty(),
+                    url = localUrl,
                     mimeType = MediaMime.fromExtension(localFile.extension),
                     title = localFile.nameWithoutExtension,
                     positionMs = 0L,
@@ -382,9 +426,11 @@ fun PhoneCastScreen() {
                     qualityHeight = null
                 ),
                 downloadRequest = null,
+                onWillTransmit = { sentBaseline = servedRequests },
                 onDismiss = {
                     showTransmit = false
                     pendingFile = null
+                    pendingUrl = null
                 }
             )
         } else if (showTransmit) {

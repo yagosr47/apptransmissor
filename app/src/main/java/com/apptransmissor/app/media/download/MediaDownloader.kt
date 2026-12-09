@@ -3,6 +3,7 @@ package com.apptransmissor.app.media.download
 import android.content.Context
 import com.apptransmissor.app.data.model.MediaMime
 import com.apptransmissor.app.data.model.VideoSource
+import com.apptransmissor.app.media.local.Mp4FastStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -124,7 +125,8 @@ class MediaDownloader(private val context: Context) {
                 }
                 if (copied == 0L) error("Arquivo vazio")
                 succeeded = true
-                file
+                // Mesmo preparo do upload: moov antes do mdat, sem transcodificar.
+                Mp4FastStart.prepare(file)
             } finally {
                 connection.disconnect()
                 // Não deixa arquivo parcial para trás.

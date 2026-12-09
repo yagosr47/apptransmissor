@@ -37,6 +37,7 @@
     <string name="transmitir_ip_hint">IP da TV (ex.: 192.168.0.10 ou 192.168.0.10:8888)</string>
     <string name="transmitir_ip_adicionar">Adicionar TV pelo IP</string>
     <string name="transmitir_ip_dica">Se a TV não aparecer, adicione o IP dela acima (o app usa a porta 8888).</string>
+    <string name="transmitir_precisa_app_tv">Para enviar um arquivo do celular, abra o AppTransmissor na TV (ele aparece como “TV (rede local)”).</string>
     <string name="transmitir_agora">Transmitir: %1$s</string>
     <string name="transmitindo_em">Transmitindo em %1$s</string>
     <string name="transmitir_falha">Falha: %1$s</string>
@@ -44,7 +45,11 @@
     <string name="baixando_progresso">Baixando… %1$s de %2$s</string>
     <string name="baixar_limite_5h">Limite por vídeo: 5 horas (arquivos diretos, sem transcodificar)</string>
     <string name="upload_video">Enviar vídeo do celular</string>
-    <string name="upload_sem_ip">Não foi possível resolver o IP do celular na rede</string>
+    <string name="upload_sem_ip">Não foi possível resolver o IP do celular na rede. Conecte o celular no mesmo Wi-Fi da TV.</string>
+    <string name="upload_falha_servidor">Não foi possível servir o vídeo no celular. Tente de novo.</string>
+    <string name="upload_pronto">Vídeo pronto para enviar: %1$s</string>
+    <string name="upload_tv_baixou">A TV baixou o vídeo do celular.</string>
+    <string name="upload_tv_nao_baixou">A TV não baixou o vídeo. Confirme se os dois estão no mesmo Wi-Fi.</string>
     <string name="fechar">Fechar</string>
     <string name="controle_remoto">Controle remoto</string>
     <string name="play_pause">Play / Pause</string>
@@ -76,6 +81,7 @@
     <string name="tv_legenda_desligada">Desligada</string>
     <string name="tv_seek_preview">Prévia</string>
     <string name="tv_seek_confirm_hint">Aperte OK para confirmar</string>
+    <string name="tv_carregando">Carregando o vídeo… se demorar, confirme se o celular e a TV estão na mesma rede Wi-Fi.</string>
     <string name="home_reproduzir">Reproduzir</string>
     <string name="home_detalhes">Detalhes</string>
     <string name="home_carregando">Carregando catálogo…</string>

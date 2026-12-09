@@ -229,16 +229,26 @@ Sem `keystore.properties`, o `assembleRelease` usa o keystore de debug (só para
 4. Escolha a TV na lista. Se ela não aparecer (mDNS bloqueado pelo roteador), use
    **Adicionar TV pelo IP** na aba **Transmitir** e digite o IP mostrado na TV.
 5. **Enviar vídeo do celular** — na aba **Transmitir**, o botão abre o seletor de
-   arquivos (`vídeo/*`); o app copia o arquivo para a pasta servida e transmite para a
-   TV em `http://<ip-do-celular>:8899/...`. Mesmo limite de 5 horas e mesma regra de
-   não transcodificar.
+   arquivos (`vídeo/*`); o app copia o arquivo para a pasta servida, **deixa o MP4 em
+   “fast start”** (o `moov` vai para o início do arquivo, sem transcodificar) e
+   transmite para a TV em `http://<ip-do-celular>:8899/...`. Mesmo limite de 5 horas
+   e mesma regra de não transcodificar.
 6. A TV abre o player sozinha e reproduz; o celular vira o controle remoto
    (play/pause, ±10 s, volume, qualidade, próximo episódio).
 7. Bloqueie a tela do celular: a TV continua reproduzindo (não há espelhamento).
 
+O “fast start” é o que evita a **tela preta** em vídeos gravados no celular: quando o
+`moov` (o índice de mídia) fica no fim do arquivo, um player que baixa por HTTP
+precisa ler o arquivo inteiro antes de exibir o primeiro quadro. O app reescreve o
+`moov` no início, corrigindo os offsets de chunk (`stco`/`co64`) — os dados de
+áudio/vídeo são copiados byte a byte, sem perda de qualidade
+(`media/local/Mp4FastStart.kt`).
+
 > Se a TV mostrar **“Falha na reprodução: …”** em vez do vídeo, o problema é a fonte
 > (URL inacessível da TV, mimeType errado ou rede bloqueada) — não o envio. O erro
-> aparece na tela em vez de deixar só o preto.
+> aparece na tela em vez de deixar só o preto; se a fonte ficar abrindo por mais de
+> 12 s, a TV também mostra “Carregando o vídeo…”. O celular mostra o endereço exato que
+> enviou e se a TV chegou a baixar o arquivo.
 
 ### Baixar e transmitir (modo offline)
 
