@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
+import com.apptransmissor.app.core.ui.focus.LocalTvCursorController
+import com.apptransmissor.app.core.ui.focus.tvCursorTarget
 import com.apptransmissor.app.core.ui.focus.tvFocus
 import com.apptransmissor.app.data.repository.MediaRepository
 import com.apptransmissor.app.ui.common.PosterImage
@@ -37,6 +39,7 @@ fun TvDetailScreen(
     val item = remember(mediaId) { MediaRepository.findById(mediaId) }
     val primaryFocus = remember { FocusRequester() }
     val firstEpisodeFocus = remember { FocusRequester() }
+    val cursor = LocalTvCursorController.current
 
     if (item == null) {
         Column(Modifier.fillMaxSize().padding(48.dp)) {
@@ -71,16 +74,28 @@ fun TvDetailScreen(
             Spacer(Modifier.height(24.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val playModifier = if (cursor != null) {
+                    Modifier
+                        .tvCursorTarget(cursor, primaryFocus) { onPlay(null, 0) }
+                        .tvFocus()
+                } else {
+                    Modifier
+                        .focusRequester(primaryFocus)
+                        .tvFocus()
+                }
                 Button(
                     onClick = { onPlay(null, 0) },
                     enabled = !item.isSeries,
-                    modifier = Modifier
-                        .focusRequester(primaryFocus)
-                        .tvFocus()
+                    modifier = playModifier
                 ) {
                     Text("Reproduzir")
                 }
-                Button(onClick = onBack, modifier = Modifier.tvFocus()) {
+                val backModifier = if (cursor != null) {
+                    Modifier.tvCursorTarget(cursor) { onBack() }.tvFocus()
+                } else {
+                    Modifier.tvFocus()
+                }
+                Button(onClick = onBack, modifier = backModifier) {
                     Text("Voltar")
                 }
             }
@@ -95,12 +110,24 @@ fun TvDetailScreen(
                 ) {
                     items(item.episodes, key = { it.id }) { episode ->
                         val isFirst = episode == item.episodes.firstOrNull()
-                        Button(
-                            onClick = { onPlay(episode.id, 0) },
-                            modifier = Modifier
+                        val episodeModifier = if (cursor != null) {
+                            Modifier
+                                .fillMaxWidth()
+                                .tvCursorTarget(
+                                    controller = cursor,
+                                    focusRequester = if (isFirst) firstEpisodeFocus else null,
+                                    onClick = { onPlay(episode.id, 0) }
+                                )
+                                .tvFocus()
+                        } else {
+                            Modifier
                                 .fillMaxWidth()
                                 .let { if (isFirst) it.focusRequester(firstEpisodeFocus) else it }
                                 .tvFocus()
+                        }
+                        Button(
+                            onClick = { onPlay(episode.id, 0) },
+                            modifier = episodeModifier
                         ) {
                             Text("${episode.number}. ${episode.title}")
                         }
