@@ -9,7 +9,7 @@ import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.nio.charset.Charsets
+import java.nio.charset.StandardCharsets
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -73,7 +73,7 @@ class LocalMediaServer(
             client.use { socket ->
                 socket.soTimeout = TIMEOUT_MS
                 val input = BufferedReader(
-                    InputStreamReader(socket.getInputStream(), Charsets.ISO_8859_1)
+                    InputStreamReader(socket.getInputStream(), StandardCharsets.ISO_8859_1)
                 )
                 val requestLine = input.readLine() ?: return
                 val parts = requestLine.split(' ')

@@ -30,6 +30,7 @@
     <string name="extensoes_atualizar">Atualizar catálogo</string>
     <string name="extensoes_carregando">Baixando catálogo…</string>
     <string name="extensoes_itens">%1$d itens</string>
+    <string name="transmitir">Transmitir</string>
     <string name="transmitir_titulo">Transmitir para TV</string>
     <string name="transmitir_procurando">Procurando dispositivos na rede…</string>
     <string name="transmitir_nenhum">Nenhum dispositivo encontrado. Abra o AppTransmissor na TV.</string>
