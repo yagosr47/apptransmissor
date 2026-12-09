@@ -23,6 +23,7 @@ import com.apptransmissor.app.ServiceLocator
 import com.apptransmissor.app.core.util.Formatters
 import com.apptransmissor.app.media.download.DownloadRequest
 import com.apptransmissor.app.transmit.DiscoveredDevice
+import com.apptransmissor.app.transmit.DeviceType
 import com.apptransmissor.app.transmit.PlayRequest
 import com.apptransmissor.app.transmit.TransmitSender
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,13 +53,19 @@ fun TransmitPickerDialog(
     directRequest: PlayRequest?,
     downloadRequest: DownloadRequest?,
     onDismiss: () -> Unit,
-    onWillTransmit: (DiscoveredDevice) -> Unit = {}
+    onWillTransmit: (DiscoveredDevice) -> Unit = {},
+    /**
+     * Arquivos que estão no celular (upload/baixar e transmitir) só podem ir pela
+     * rede local: o receptor do Google Cast não alcança o servidor do celular.
+     */
+    allowCast: Boolean = true
 ) {
     val context = LocalContext.current
     val transmitter = ServiceLocator.transmitter
     val scope = rememberCoroutineScope()
-    val devices by (devicesFlow ?: remember { MutableStateFlow(emptyList<DiscoveredDevice>()) })
+    val allDevices by (devicesFlow ?: remember { MutableStateFlow(emptyList<DiscoveredDevice>()) })
         .collectAsStateWithLifecycle()
+    val devices = if (allowCast) allDevices else allDevices.filter { it.type == DeviceType.LOCAL }
 
     var progress by remember { mutableStateOf<Pair<Long, Long>?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -69,7 +76,15 @@ fun TransmitPickerDialog(
         text = {
             Column {
                 if (devices.isEmpty()) {
-                    Text(stringResource(R.string.transmitir_nenhum))
+                    Text(
+                        stringResource(
+                            if (!allowCast && allDevices.isNotEmpty()) {
+                                R.string.transmitir_precisa_app_tv
+                            } else {
+                                R.string.transmitir_nenhum
+                            }
+                        )
+                    )
                     Spacer(Modifier.height(8.dp))
                     Text(
                         stringResource(R.string.transmitir_ip_dica),

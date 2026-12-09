@@ -212,6 +212,9 @@ fun PhoneDetailScreen(
                         expectedDurationMs = transmitDurationMs
                     )
                 },
+                // No modo "baixar e transmitir" o arquivo sai do celular: só pela
+                // rede local (o app aberto na TV).
+                allowCast = transmitMode == TransmitMode.DIRECT,
                 onDismiss = { showTransmit = false }
             )
         }
