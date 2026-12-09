@@ -267,6 +267,9 @@ Se `catalogUrl` for omitido, o próprio JSON é tratado como catálogo. O `mimeT
 fontes é opcional (deduzido de `.m3u8`/`.mpd`/`.mp4`) e `posterBase` resolve URLs
 relativas de capa.
 
+Um modelo pronto para editar está em [`extensions/modelo.json`](extensions/modelo.json):
+hospede o JSON (por exemplo, no GitHub/Gist) e cole a URL na aba **Extensões**.
+
 > **Sobre fontes específicas (ex.: "Anime Fire"):** o app **não** embute links de sites
 > de terceiros. O catálogo externo precisa ser fornecido como JSON (formato acima) e é
 > ativado pela aba **Extensões**. Assim o app permanece neutro em relação à fonte, e a
