@@ -25,7 +25,11 @@ class TvReceiver(private val context: Context) {
     val orchestrator = TvPlaybackOrchestrator(context.applicationContext)
 
     private val server = LocalWebSocketServer(CastConstants.LOCAL_PORT) { raw ->
-        MessageCodec.decodeCommand(raw)?.let { orchestrator.handle(it) }
+        runCatching {
+            MessageCodec.decodeCommand(raw)?.let { orchestrator.handle(it) }
+        }.onFailure {
+            android.util.Log.w("TvReceiver", "Falha ao processar comando: ${it.message}")
+        }
     }
 
     private val advertiser = TvAdvertiser(

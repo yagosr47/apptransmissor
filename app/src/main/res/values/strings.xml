@@ -78,4 +78,5 @@
 
     <!-- Detalhe -->
     <string name="sem_fonte">Sem fonte disponível</string>
+    <string name="erro_reproducao">Falha na reprodução: %1$s</string>
 </resources>
