@@ -1,0 +1,189 @@
+{
+  "id": "exemplo-streams-publicos",
+  "name": "Streams públicos de exemplo",
+  "description": "Extensão de exemplo funcional: filmes abertos/Blur Studio e fluxos de teste (HLS, DASH e MP4) hospedados em CDNs públicos. Use para validar o sistema de extensões e como base para o seu próprio catálogo.",
+  "version": "1.0",
+  "author": "AppTransmissor",
+  "posterBase": "https://picsum.photos/seed/",
+  "categories": [
+    {
+      "id": "ex-filmes",
+      "title": "Filmes de teste",
+      "items": [
+        {
+          "id": "ex-bbb-hls",
+          "title": "Big Buck Bunny (HLS)",
+          "description": "Filme aberto da Blender Foundation, fluxo HLS adaptativo.",
+          "posterUrl": "ex-bbb-hls/400/600",
+          "backdropUrl": "ex-bbb-hls-bg/1280/720",
+          "genre": "Animação",
+          "year": 2008,
+          "rating": "L",
+          "isSeries": false,
+          "durationMs": 596000,
+          "sources": [
+            {
+              "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+              "mimeType": "application/x-mpegURL",
+              "label": "HLS"
+            }
+          ],
+          "subtitles": [],
+          "episodes": []
+        },
+        {
+          "id": "ex-bbb-dash",
+          "title": "Big Buck Bunny (DASH)",
+          "description": "Mesmo filme em DASH, para testar o seletor de qualidade.",
+          "posterUrl": "ex-bbb-dash/400/600",
+          "genre": "Animação",
+          "year": 2008,
+          "rating": "L",
+          "isSeries": false,
+          "durationMs": 596000,
+          "sources": [
+            {
+              "url": "https://dash.akamaized.net/akamai/bbb_30fps/bbb_30fps.mpd",
+              "mimeType": "application/dash+xml",
+              "label": "DASH"
+            }
+          ],
+          "subtitles": [],
+          "episodes": []
+        },
+        {
+          "id": "ex-bbb-4k",
+          "title": "Big Buck Bunny (DASH 4K)",
+          "description": "Variantes em 4K do fluxo DASH.",
+          "posterUrl": "ex-bbb-4k/400/600",
+          "genre": "Animação",
+          "year": 2008,
+          "rating": "L",
+          "isSeries": false,
+          "durationMs": 596000,
+          "sources": [
+            {
+              "url": "https://dash.akamaized.net/akamai/bbb_30fps/bbb_30fps_4k.mpd",
+              "mimeType": "application/dash+xml",
+              "label": "DASH 4K"
+            }
+          ],
+          "subtitles": [],
+          "episodes": []
+        },
+        {
+          "id": "ex-sintel",
+          "title": "Sintel (DASH)",
+          "description": "Filme aberto da Blender Foundation em DASH.",
+          "posterUrl": "ex-sintel/400/600",
+          "genre": "Fantasia",
+          "year": 2010,
+          "rating": "12",
+          "isSeries": false,
+          "durationMs": 888000,
+          "sources": [
+            {
+              "url": "https://bitdash-a.akamaihd.net/content/sintel/sintel.mpd",
+              "mimeType": "application/dash+xml",
+              "label": "DASH"
+            }
+          ],
+          "subtitles": [],
+          "episodes": []
+        },
+        {
+          "id": "ex-tears",
+          "title": "Tears of Steel (HLS)",
+          "description": "Filme aberto da Blender Foundation em HLS.",
+          "posterUrl": "ex-tears/400/600",
+          "genre": "Ficção",
+          "year": 2012,
+          "rating": "12",
+          "isSeries": false,
+          "durationMs": 734000,
+          "sources": [
+            {
+              "url": "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8",
+              "mimeType": "application/x-mpegURL",
+              "label": "HLS"
+            }
+          ],
+          "subtitles": [],
+          "episodes": []
+        },
+        {
+          "id": "ex-bbb-mp4",
+          "title": "Big Buck Bunny (MP4)",
+          "description": "MP4 progressivo, útil para testar legendas e o controle de tempo.",
+          "posterUrl": "ex-bbb-mp4/400/600",
+          "genre": "Animação",
+          "year": 2008,
+          "rating": "L",
+          "isSeries": false,
+          "durationMs": 596000,
+          "sources": [
+            {
+              "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+              "mimeType": "video/mp4",
+              "label": "MP4"
+            }
+          ],
+          "subtitles": [],
+          "episodes": []
+        }
+      ]
+    },
+    {
+      "id": "ex-series",
+      "title": "Série de teste",
+      "items": [
+        {
+          "id": "ex-serie-blender",
+          "title": "Blender Open Movies",
+          "description": "Série de exemplo com dois episódios (fluxos públicos).",
+          "posterUrl": "ex-serie-blender/400/600",
+          "genre": "Série",
+          "year": 2017,
+          "rating": "L",
+          "isSeries": true,
+          "sources": [],
+          "subtitles": [],
+          "episodes": [
+            {
+              "id": "ex-serie-blender-e1",
+              "number": 1,
+              "title": "Big Buck Bunny",
+              "description": "Episódio 1 — MP4 progressivo.",
+              "posterUrl": "ex-serie-blender-e1/400/600",
+              "durationMs": 596000,
+              "sources": [
+                {
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+                  "mimeType": "video/mp4",
+                  "label": "MP4"
+                }
+              ],
+              "subtitles": []
+            },
+            {
+              "id": "ex-serie-blender-e2",
+              "number": 2,
+              "title": "Sintel",
+              "description": "Episódio 2 — DASH.",
+              "posterUrl": "ex-serie-blender-e2/400/600",
+              "durationMs": 888000,
+              "sources": [
+                {
+                  "url": "https://bitdash-a.akamaihd.net/content/sintel/sintel.mpd",
+                  "mimeType": "application/dash+xml",
+                  "label": "DASH"
+                }
+              ],
+              "subtitles": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
