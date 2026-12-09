@@ -1,0 +1,27 @@
+name: Diagnóstico SDK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Informações do runner
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          echo "--- node ---"
+          node --version
+          echo "--- sdk ---"
+          ls -1 "$ANDROID_HOME" 2>&1 | head -20
+          echo "--- platforms ---"
+          ls -1 "$ANDROID_HOME/platforms" 2>&1 | head -20
+          echo "--- build-tools ---"
+          ls -1 "$ANDROID_HOME/build-tools" 2>&1 | head -20
+          echo "--- cmdline-tools ---"
+          ls -1 "$ANDROID_HOME/cmdline-tools" 2>&1 | head -20
+          echo "--- licenças ---"
+          ls -1 "$ANDROID_HOME/licenses" 2>&1 | head -20
+          echo "--- sdkmanager ---"
+          which sdkmanager adb 2>&1
