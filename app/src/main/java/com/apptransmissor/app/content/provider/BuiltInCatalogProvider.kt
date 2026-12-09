@@ -260,7 +260,7 @@ object BuiltInCatalogProvider : ContentProvider {
     fun allItemsSync(): List<MediaItem> = buildCategories().flatMap { it.items }
 
     fun findById(itemId: String): MediaItem? =
-        allItems().firstOrNull { it.id == itemId }
+        allItemsSync().firstOrNull { it.id == itemId }
 
     fun nextEpisode(item: MediaItem, currentEpisodeId: String?): Episode? {
         if (!item.isSeries) return null
