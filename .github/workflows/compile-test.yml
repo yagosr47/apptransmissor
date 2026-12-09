@@ -42,13 +42,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p diag-output
-          cp build.log "diag-output/build-${RUN_ID}.log" 2>/dev/null || \
-            echo "sem build.log" > "diag-output/build-${RUN_ID}.log"
+          grep -E "e: |error:|Unresolved|FAILURE|BUILD SUCCESSFUL|BUILD FAILED|Caused by|warning:" build.log \
+            > "diag-output/build-${RUN_ID}.log" || true
+          wc -c "diag-output/build-${RUN_ID}.log"
           base64 -w0 "diag-output/build-${RUN_ID}.log" > /tmp/log.b64
-          curl -s -o /tmp/resp.json -w "%{http_code}\n" -X PUT \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            -H "Content-Type: application/json" \
-            "https://api.github.com/repos/yagosr47/apptransmissor/contents/diag-output/build-${RUN_ID}.log" \
-            --data "$(python3 -c 'import json;print(json.dumps({"message":"ci log","content":open("/tmp/log.b64").read()}))')"
-          cat /tmp/resp.json | head -c 300
+          python3 - <<'PY'
+          import json, os, urllib.request
+          token = os.environ["GH_TOKEN"]
+          path = "diag-output/build-%s.log" % os.environ["RUN_ID"]
+          content = open("/tmp/log.b64").read()
+          data = json.dumps({"message": "ci log", "content": content}).encode()
+          req = urllib.request.Request(
+              "https://api.github.com/repos/yagosr47/apptransmissor/contents/" + path,
+              data=data, method="PUT",
+              headers={
+                  "Authorization": "Bearer " + token,
+                  "Accept": "application/vnd.github+json",
+                  "Content-Type": "application/json",
+              })
+          try:
+              r = urllib.request.urlopen(req)
+              print("PUT", r.status)
+          except Exception as e:
+              print("PUT failed:", e)
+          PY
