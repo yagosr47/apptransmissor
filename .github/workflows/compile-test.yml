@@ -1,0 +1,48 @@
+name: Teste de compilação
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Gradle 8.13
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.13'
+
+      - name: Compilar app-debug.apk
+        id: compile
+        continue-on-error: true
+        run: |
+          gradle :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+          echo "EXIT_CODE=${PIPESTATUS[0]}" | tee -a build.log
+          tail -100 build.log
+
+      - name: Gravar log no repositório
+        run: |
+          TOKEN="${{ secrets.GITHUB_TOKEN }}"
+          LOGTAIL="$(tail -1200 build.log)"
+          B64="$(printf '%s' "$LOGTAIL" | base64 -w0)"
+          BODY="$(jq -n --arg m "compile log ${{ github.run_id }}" --arg c "$B64" \
+            --arg b "arena/ab2b8db5-apptransmissor" '{message:$m, content:$c, branch:$b}')"
+          curl -sS -X PUT \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            -d "$BODY" \
+            "https://api.github.com/repos/yagosr47/apptransmissor/contents/diag-output/build-${{ github.run_id }}.log" \
+            -w "\nHTTP=%{http_code}\n"
