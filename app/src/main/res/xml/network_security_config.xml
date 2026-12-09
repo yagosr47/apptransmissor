@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  O receptor local da TV usa ws://<ip-lan>:8888 e fluxos de mídia podem ser
+  servidos por HTTP simples. Por isso o cleartext é permitido de forma ampla.
+  Em produção, restrinja para os hosts/domínios reais usados pelo catálogo.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

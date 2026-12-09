@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AppTransmissor</string>
+
+    <!-- Geral -->
+    <string name="cd_poster">Cartaz do conteúdo</string>
+    <string name="cd_play">Reproduzir</string>
+    <string name="cd_back">Voltar</string>
+    <string name="cd_cast">Transmitir para a TV</string>
+    <string name="cd_settings">Configurações</string>
+    <string name="carregando">Carregando…</string>
+    <string name="erro_generico">Algo deu errado. Tente novamente.</string>
+    <string name="tentar_novamente">Tentar novamente</string>
+
+    <!-- Celular -->
+    <string name="nav_inicio">Início</string>
+    <string name="nav_catalogo">Catálogo</string>
+    <string name="nav_transmitir">Transmitir</string>
+    <string name="nav_ajustes">Ajustes</string>
+    <string name="transmitir_titulo">Transmitir para TV</string>
+    <string name="transmitir_procurando">Procurando dispositivos na rede…</string>
+    <string name="transmitir_nenhum">Nenhum dispositivo encontrado. Abra o AppTransmissor na TV.</string>
+    <string name="controle_remoto">Controle remoto</string>
+    <string name="play_pause">Play / Pause</string>
+    <string name="voltar_10">Voltar 10 s</string>
+    <string name="avancar_10">Avançar 10 s</string>
+    <string name="proximo_episodio">Próximo episódio</string>
+    <string name="qualidade">Qualidade</string>
+    <string name="audio">Áudio</string>
+    <string name="legenda">Legenda</string>
+
+    <!-- TV -->
+    <string name="tv_tab_filmes">Filmes</string>
+    <string name="tv_tab_series">Séries</string>
+    <string name="tv_tab_dispositivos">Transmitir</string>
+    <string name="tv_receptor_ativo">Receptor ativo nesta TV</string>
+    <string name="tv_instrucao">Use o controle remoto: setas para navegar, OK para selecionar e Voltar para sair.</string>
+</resources>
