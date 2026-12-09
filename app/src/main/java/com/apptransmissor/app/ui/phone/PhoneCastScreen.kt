@@ -1,5 +1,7 @@
 package com.apptransmissor.app.ui.phone
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,6 +40,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +53,9 @@ import com.apptransmissor.app.ServiceLocator
 import com.apptransmissor.app.cast.CastTransport
 import com.apptransmissor.app.core.util.Formatters
 import com.apptransmissor.app.content.CatalogRepository
+import com.apptransmissor.app.data.model.MediaMime
 import com.apptransmissor.app.media.download.DownloadRequest
+import com.apptransmissor.app.media.local.LocalFileUploader
 import com.apptransmissor.app.playback.PlaybackState
 import com.apptransmissor.app.playback.VideoQuality
 import com.apptransmissor.app.transmit.CastConstants
@@ -58,6 +64,8 @@ import com.apptransmissor.app.transmit.PlayRequest
 import com.apptransmissor.app.transmit.protocol.RemoteCommand
 import com.apptransmissor.app.transmit.protocol.RemoteEvent
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import java.io.File
 
 /**
  * Tela de transmissão/controle remoto.
@@ -81,6 +89,36 @@ fun PhoneCastScreen() {
     var tvState by remember { mutableStateOf<PlaybackState?>(null) }
     var manualIp by remember { mutableStateOf("") }
     var showTransmit by remember { mutableStateOf(false) }
+    var pendingFile by remember { mutableStateOf<File?>(null) }
+    var uploadStatus by remember { mutableStateOf<String?>(null) }
+    var uploading by remember { mutableStateOf(false) }
+
+    val scope = rememberCoroutineScope()
+    val uploader = remember { LocalFileUploader(context.applicationContext) }
+
+    // "Upload": escolhe um vídeo que já está no celular e transmite para a TV.
+    val filePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            uploading = true
+            uploadStatus = null
+            uploader.import(uri).fold(
+                onSuccess = { file ->
+                    pendingFile = file
+                    val url = ServiceLocator.localMediaUrl(file.name)
+                    if (url != null) {
+                        showTransmit = true
+                    } else {
+                        uploadStatus = context.getString(R.string.upload_sem_ip)
+                    }
+                },
+                onFailure = { uploadStatus = it.message }
+            )
+            uploading = false
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose { client?.close() }
@@ -116,6 +154,25 @@ fun PhoneCastScreen() {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                OutlinedButton(
+                    onClick = { filePicker.launch(arrayOf("video/*")) },
+                    enabled = !uploading,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Filled.Upload, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.upload_video))
+                }
+                uploadStatus?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+
             item {
                 OutlinedTextField(
                     value = manualIp,
@@ -309,7 +366,28 @@ fun PhoneCastScreen() {
             }
         }
 
-        if (showTransmit) {
+        val localFile = pendingFile
+        if (showTransmit && localFile != null) {
+            // Upload do celular: transmite o arquivo local já copiado para a pasta da TV.
+            TransmitPickerDialog(
+                devicesFlow = transmitter?.devices,
+                mode = TransmitMode.DIRECT,
+                directRequest = PlayRequest(
+                    url = ServiceLocator.localMediaUrl(localFile.name).orEmpty(),
+                    mimeType = MediaMime.fromExtension(localFile.extension),
+                    title = localFile.nameWithoutExtension,
+                    positionMs = 0L,
+                    audioLanguage = null,
+                    subtitleLanguage = null,
+                    qualityHeight = null
+                ),
+                downloadRequest = null,
+                onDismiss = {
+                    showTransmit = false
+                    pendingFile = null
+                }
+            )
+        } else if (showTransmit) {
             val remoteItem = ServiceLocator.remoteItem
             val remoteEpisode = ServiceLocator.remoteEpisode
             val source = remoteItem?.sources?.firstOrNull()

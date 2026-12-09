@@ -211,9 +211,13 @@ Sem `keystore.properties`, o `assembleRelease` usa o keystore de debug (só para
    - **Baixar e transmitir** — o celular baixa o arquivo e o serve para a TV.
 4. Escolha a TV na lista. Se ela não aparecer (mDNS bloqueado pelo roteador), use
    **Adicionar TV pelo IP** na aba **Transmitir** e digite o IP mostrado na TV.
-5. A TV abre o player sozinha e reproduz; o celular vira o controle remoto
+5. **Enviar vídeo do celular** — na aba **Transmitir**, o botão abre o seletor de
+   arquivos (`vídeo/*`); o app copia o arquivo para a pasta servida e transmite para a
+   TV em `http://<ip-do-celular>:8899/...`. Mesmo limite de 5 horas e mesma regra de
+   não transcodificar.
+6. A TV abre o player sozinha e reproduz; o celular vira o controle remoto
    (play/pause, ±10 s, volume, qualidade, próximo episódio).
-6. Bloqueie a tela do celular: a TV continua reproduzindo (não há espelhamento).
+7. Bloqueie a tela do celular: a TV continua reproduzindo (não há espelhamento).
 
 ### Baixar e transmitir (modo offline)
 
