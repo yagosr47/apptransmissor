@@ -7,37 +7,36 @@ jobs:
   diag:
     runs-on: ubuntu-latest
     steps:
-      - name: Informações do runner
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          echo "--- node/java ---"
-          node --version
-          java -version 2>&1 | head -3
-          echo "--- conteúdo de ANDROID_HOME ---"
-          ls -1 "$ANDROID_HOME" 2>&1 || true
-          echo "--- platforms ---"
-          ls -1 "$ANDROID_HOME/platforms" 2>&1 || true
-          echo "--- build-tools ---"
-          ls -1 "$ANDROID_HOME/build-tools" 2>&1 || true
-          echo "--- cmdline-tools ---"
-          ls -1 "$ANDROID_HOME/cmdline-tools" 2>&1 || true
-          echo "--- licenças ---"
-          ls -1 "$ANDROID_HOME/licenses" 2>&1 || true
-          echo "--- which ---"
-          which sdkmanager adb java 2>&1 || true
-          echo "FIM"
-
-      - name: setup-android v4 (packages vazio)
+      - name: setup-android com pacotes (espaço)
         continue-on-error: true
         uses: android-actions/setup-android@v4
         with:
-          packages: ''
+          packages: 'platforms;android-36 build-tools;35.0.0'
 
-      - name: Pós setup-android
-        continue-on-error: true
+      - name: Coletar informações
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          which sdkmanager
-          sdkmanager --list_installed 2>&1 | head -40
-          echo "FIM2"
+          {
+            echo "ANDROID_HOME=$ANDROID_HOME"
+            echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+            echo "--- node/java ---"
+            node --version 2>&1 || true
+            java -version 2>&1 || true
+            echo "--- which ---"
+            which sdkmanager adb 2>&1 || true
+            echo "--- sdkmanager list ---"
+            sdkmanager --list_installed 2>&1 | head -60 || true
+            echo "--- platforms ---"
+            ls -1 "$ANDROID_HOME/platforms" 2>&1 || true
+            echo "--- build-tools ---"
+            ls -1 "$ANDROID_HOME/build-tools" 2>&1 || true
+            echo "--- cmdline-tools ---"
+            ls -1 "$ANDROID_HOME/cmdline-tools" 2>&1 || true
+          } > diag.txt 2>&1
+          cat diag.txt
+
+      - name: Subir diagnóstico
+        uses: actions/upload-artifact@v4
+        with:
+          name: diag-output
+          path: diag.txt
+          if-no-files-found: warn
