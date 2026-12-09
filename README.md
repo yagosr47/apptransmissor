@@ -376,6 +376,22 @@ O workflow em `.github/workflows/build.yml` compila o **app-debug.apk** e public
 A página `site/` usa esse link, então o fluxo é: push na `main` → Actions gera e publica o
 APK → você baixa na TV pelo navegador/Downloader.
 
+### Atualizações (versionCode e verificador no app)
+
+- **`versionCode` automático:** no CI o `app/build.gradle.kts` usa o número da execução do
+  GitHub Actions (`GITHUB_RUN_NUMBER`), sempre crescente. Cada release, portanto, pode ser
+  **instalada por cima da anterior** como atualização (sem desinstalar, mantendo favoritos,
+  extensões e lista). Localmente o `versionCode` é `1` (ou o valor de `-PversionCode=<n>`).
+- **Verificador de atualização:** a aba **Atualizar** na TV (e em *Ajustes* no celular)
+  consulta `UpdateChecker` (API de releases do GitHub), mostra a versão instalada e a
+  última publicada e, se você quiser, **baixa o APK e abre o instalador do sistema**.
+  O sistema sempre pede confirmação; nada é instalado sozinho.
+- **Permissão extra:** `REQUEST_INSTALL_PACKAGES` (normal, sem prompt de runtime) é usada
+  apenas para abrir o instalador com o APK baixado. As demais continuam mínimas
+  (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`).
+- O **link estável** continua o mesmo (`releases/latest/download/app-debug.apk`), então
+  dá para atualizar também pelo navegador da TV, se preferir.
+
 ## 8. Notas de produção
 
 - **Receiver Cast customizado**: o `CastTransport` envia a URL direta + `customData`

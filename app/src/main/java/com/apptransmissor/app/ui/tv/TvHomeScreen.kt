@@ -75,7 +75,8 @@ fun TvHomeScreen(
     val tabs = listOf(
         stringResource(R.string.tv_tab_inicio),
         stringResource(R.string.tv_tab_extensoes),
-        stringResource(R.string.tv_tab_dispositivos)
+        stringResource(R.string.tv_tab_dispositivos),
+        stringResource(R.string.tab_atualizar)
     )
 
     Column(
@@ -130,7 +131,8 @@ fun TvHomeScreen(
             )
 
             1 -> TvExtensionsScreen()
-            else -> TvCastPanel()
+            2 -> TvCastPanel()
+            else -> TvUpdatePanel()
         }
     }
 

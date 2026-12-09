@@ -47,7 +47,7 @@ jobs:
         with:
           tag_name: latest
           target_commitish: ${{ github.sha }}
-          name: "Build automático (debug)"
+          name: "Build ${{ github.run_number }} (debug)"
           make_latest: true
           overwrite_files: true
           fail_on_unmatched_files: true

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O instalador do sistema precisa ler o APK baixado pelo app. -->
+<paths>
+    <files-path
+        name="updates"
+        path="." />
+</paths>
