@@ -1,0 +1,73 @@
+{
+  "id": "meu-provedor",
+  "name": "Meu Provedor",
+  "description": "Modelo de manifesto de extensao — edite os campos abaixo, hospede este JSON e cole a URL na aba Extensoes.",
+  "version": "1.0",
+  "author": "Seu nome",
+  "posterBase": "https://seuservidor.com/imagens/",
+  "categories": [
+    {
+      "id": "animes",
+      "title": "Animes",
+      "items": [
+        {
+          "id": "exemplo-1",
+          "title": "Titulo de exemplo",
+          "description": "Descricao do item.",
+          "posterUrl": "capa.jpg",
+          "backdropUrl": "banner.jpg",
+          "genre": "Animacao",
+          "year": 2024,
+          "rating": "12",
+          "isSeries": false,
+          "sources": [
+            {
+              "url": "https://seuservidor.com/video.m3u8",
+              "mimeType": "application/x-mpegURL",
+              "label": "1080p"
+            }
+          ],
+          "subtitles": [
+            {
+              "url": "https://seuservidor.com/legenda.vtt",
+              "language": "pt-BR",
+              "label": "Portugues",
+              "mimeType": "text/vtt"
+            }
+          ],
+          "episodes": []
+        },
+        {
+          "id": "exemplo-2",
+          "title": "Serie de exemplo",
+          "description": "Serie com episodios.",
+          "posterUrl": "capa2.jpg",
+          "genre": "Drama",
+          "year": 2024,
+          "rating": "14",
+          "isSeries": true,
+          "sources": [],
+          "subtitles": [],
+          "episodes": [
+            {
+              "id": "exemplo-2-e1",
+              "number": 1,
+              "title": "Episodio 1",
+              "description": "Primeiro episodio.",
+              "posterUrl": "ep1.jpg",
+              "sources": [
+                {
+                  "url": "https://seuservidor.com/e1.m3u8",
+                  "mimeType": "application/x-mpegURL",
+                  "label": "1080p"
+                }
+              ],
+              "subtitles": [],
+              "durationMs": 1440000
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
