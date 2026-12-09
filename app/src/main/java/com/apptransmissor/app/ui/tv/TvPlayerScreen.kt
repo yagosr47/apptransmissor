@@ -34,6 +34,8 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.apptransmissor.app.ServiceLocator
 import com.apptransmissor.app.core.util.Formatters
+import com.apptransmissor.app.core.ui.focus.LocalTvCursorController
+import com.apptransmissor.app.core.ui.focus.tvCursorTarget
 import com.apptransmissor.app.core.ui.focus.tvFocus
 import com.apptransmissor.app.data.repository.MediaRepository
 import com.apptransmissor.app.playback.ExoPlayerPlaybackController
@@ -82,6 +84,7 @@ fun TvPlayerScreen(
     var audioIndex by remember { mutableStateOf(-1) }
     var subtitleIndex by remember { mutableStateOf(-1) }
     val playPauseFocus = remember { FocusRequester() }
+    val cursor = LocalTvCursorController.current
 
     // Prepara a mídia local (no modo remoto o receptor já iniciou a reprodução).
     DisposableEffect(mediaId, episodeId, sourceIndex) {
@@ -114,7 +117,8 @@ fun TvPlayerScreen(
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
-                    useController = true
+                    // A UI da TV desenha os próprios controles (botões + cursor).
+                    useController = false
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                 }
             },
@@ -131,7 +135,12 @@ fun TvPlayerScreen(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Button(onClick = onBack, modifier = Modifier.tvFocus()) { Text("Voltar") }
+            Button(
+                onClick = onBack,
+                modifier = cursor?.let { c ->
+                    Modifier.tvCursorTarget(c) { onBack() }.tvFocus()
+                } ?: Modifier.tvFocus()
+            ) { Text("Voltar") }
             Spacer(Modifier.width(16.dp))
             Text(
                 text = state.title ?: item?.title.orEmpty(),
@@ -160,19 +169,27 @@ fun TvPlayerScreen(
             ) {
                 Button(
                     onClick = { controller.seekBy(-10_000L) },
-                    modifier = Modifier.tvFocus()
+                    modifier = cursor?.let { c ->
+                        Modifier.tvCursorTarget(c) { controller.seekBy(-10_000L) }.tvFocus()
+                    } ?: Modifier.tvFocus()
                 ) { Text("-10s") }
 
                 Button(
                     onClick = { controller.togglePlayPause() },
-                    modifier = Modifier
+                    modifier = cursor?.let { c ->
+                        Modifier
+                            .tvCursorTarget(c, playPauseFocus) { controller.togglePlayPause() }
+                            .tvFocus()
+                    } ?: Modifier
                         .focusRequester(playPauseFocus)
                         .tvFocus()
                 ) { Text(if (state.isPlaying) "Pausar" else "Reproduzir") }
 
                 Button(
                     onClick = { controller.seekBy(10_000L) },
-                    modifier = Modifier.tvFocus()
+                    modifier = cursor?.let { c ->
+                        Modifier.tvCursorTarget(c) { controller.seekBy(10_000L) }.tvFocus()
+                    } ?: Modifier.tvFocus()
                 ) { Text("+10s") }
 
                 Button(
@@ -180,7 +197,12 @@ fun TvPlayerScreen(
                         quality = quality.next()
                         controller.setQuality(quality)
                     },
-                    modifier = Modifier.tvFocus()
+                    modifier = cursor?.let { c ->
+                        Modifier.tvCursorTarget(c) {
+                            quality = quality.next()
+                            controller.setQuality(quality)
+                        }.tvFocus()
+                    } ?: Modifier.tvFocus()
                 ) { Text("Qualidade: ${quality.label}") }
 
                 Button(
@@ -189,7 +211,13 @@ fun TvPlayerScreen(
                         val language = audioOptions.getOrNull(audioIndex)?.language
                         controller.setAudioLanguage(language)
                     },
-                    modifier = Modifier.tvFocus()
+                    modifier = cursor?.let { c ->
+                        Modifier.tvCursorTarget(c) {
+                            audioIndex = if (audioIndex + 1 >= audioOptions.size) -1 else audioIndex + 1
+                            val language = audioOptions.getOrNull(audioIndex)?.language
+                            controller.setAudioLanguage(language)
+                        }.tvFocus()
+                    } ?: Modifier.tvFocus()
                 ) {
                     Text(
                         "Áudio: " + (audioOptions.getOrNull(audioIndex)?.label ?: "Padrão")
@@ -202,7 +230,13 @@ fun TvPlayerScreen(
                         val language = subtitleOptions.getOrNull(subtitleIndex)?.language
                         controller.setSubtitleLanguage(language)
                     },
-                    modifier = Modifier.tvFocus()
+                    modifier = cursor?.let { c ->
+                        Modifier.tvCursorTarget(c) {
+                            subtitleIndex = if (subtitleIndex + 1 >= subtitleOptions.size) -1 else subtitleIndex + 1
+                            val language = subtitleOptions.getOrNull(subtitleIndex)?.language
+                            controller.setSubtitleLanguage(language)
+                        }.tvFocus()
+                    } ?: Modifier.tvFocus()
                 ) {
                     Text(
                         "Legenda: " + (subtitleOptions.getOrNull(subtitleIndex)?.label ?: "Desligada")

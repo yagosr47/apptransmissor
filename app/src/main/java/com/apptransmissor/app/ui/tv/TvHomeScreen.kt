@@ -34,6 +34,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.apptransmissor.app.R
+import com.apptransmissor.app.core.ui.focus.LocalTvCursorController
+import com.apptransmissor.app.core.ui.focus.tvCursorTarget
 import com.apptransmissor.app.core.ui.focus.tvFocus
 import com.apptransmissor.app.data.model.MediaItem
 import com.apptransmissor.app.data.repository.MediaRepository
@@ -55,6 +57,7 @@ fun TvHomeScreen(
     var tab by remember { mutableIntStateOf(0) }
     val firstTabFocus = remember { FocusRequester() }
     val firstCardFocus = remember { FocusRequester() }
+    val cursor = LocalTvCursorController.current
 
     val tabs = listOf(
         stringResource(R.string.tv_tab_filmes),
@@ -75,13 +78,27 @@ fun TvHomeScreen(
             text = stringResource(R.string.tv_instrucao),
             style = MaterialTheme.typography.bodyMedium
         )
+        Text(
+            text = "Cursor virtual: as setas movem a bolinha • OK clica • Menu liga/desliga",
+            style = MaterialTheme.typography.bodySmall
+        )
         Spacer(Modifier.height(20.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             tabs.forEachIndexed { index, label ->
-                val modifier = Modifier
-                    .tvFocus(focusedScale = 1.05f)
-                    .let { if (index == 0) it.focusRequester(firstTabFocus) else it }
+                val modifier = if (cursor != null) {
+                    Modifier
+                        .tvFocus(focusedScale = 1.05f)
+                        .tvCursorTarget(
+                            controller = cursor,
+                            focusRequester = if (index == 0) firstTabFocus else null,
+                            onClick = { tab = index }
+                        )
+                } else {
+                    Modifier
+                        .tvFocus(focusedScale = 1.05f)
+                        .let { if (index == 0) it.focusRequester(firstTabFocus) else it }
+                }
                 Button(onClick = { tab = index }, modifier = modifier) {
                     Text(label)
                 }
@@ -105,12 +122,21 @@ fun TvHomeScreen(
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                                 items(category.items, key = { it.id }) { item ->
                                     val isFirst = category.items.firstOrNull()?.id == item.id
+                                    val cardModifier = if (cursor != null) {
+                                        Modifier.tvCursorTarget(
+                                            controller = cursor,
+                                            focusRequester = if (isFirst) firstCardFocus else null,
+                                            onClick = { onOpenDetail(item.id) }
+                                        )
+                                    } else {
+                                        Modifier.let {
+                                            if (isFirst) it.focusRequester(firstCardFocus) else it
+                                        }
+                                    }
                                     TvMediaCard(
                                         item = item,
                                         onClick = { onOpenDetail(item.id) },
-                                        modifier = Modifier.let {
-                                            if (isFirst) it.focusRequester(firstCardFocus) else it
-                                        }
+                                        modifier = cardModifier
                                     )
                                 }
                             }
