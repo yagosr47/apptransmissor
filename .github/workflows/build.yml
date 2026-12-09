@@ -2,6 +2,9 @@ name: Build e publicar APK (debug)
 
 # Compila o app-debug.apk e publica na aba Releases sempre que a branch main
 # recebe uma atualização (ou quando disparado manualmente).
+#
+# A imagem ubuntu-latest do GitHub Actions já vem com o Android SDK (plataforma
+# 36, build-tools e platform-tools), então não é preciso instalar o SDK.
 on:
   push:
     branches:
@@ -25,20 +28,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: |
-            platforms;android-36
-            build-tools;35.0.0
-
       - name: Configurar Gradle 8.13
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.13'
 
       - name: Compilar app-debug.apk
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
 
       - name: Conferir o APK gerado
         run: ls -lh app/build/outputs/apk/debug/

@@ -11,9 +11,9 @@ import com.apptransmissor.app.ui.tv.TvApp
 @Composable
 fun AppTransmissorTheme(posture: DevicePosture, content: @Composable () -> Unit) {
     if (posture == DevicePosture.TV) {
-        TvTheme(content)
+        TvTheme(content = content)
     } else {
-        PhoneTheme(content)
+        PhoneTheme(content = content)
     }
 }
 

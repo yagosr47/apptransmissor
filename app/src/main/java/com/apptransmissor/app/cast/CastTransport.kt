@@ -53,12 +53,14 @@ class CastTransport(context: Context) {
             .setCustomData(customData)
             .build()
 
-        session.remoteMediaClient.load(loadRequest)
+        session.remoteMediaClient?.load(loadRequest)
         return Result.success(Unit)
     }
 
     fun play() { currentSession()?.remoteMediaClient?.play() }
     fun pause() { currentSession()?.remoteMediaClient?.pause() }
     fun seekTo(positionMs: Long) { currentSession()?.remoteMediaClient?.seek(positionMs) }
-    fun setVolume(volume: Double) { currentSession()?.remoteMediaClient?.setVolume(volume) }
+
+    /** Volume do próprio dispositivo Cast (0.0 a 1.0), como o controle remoto da TV. */
+    fun setVolume(volume: Double) { currentSession()?.setVolume(volume) }
 }

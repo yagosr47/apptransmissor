@@ -5,7 +5,7 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
-import com.google.android.gms.cast.framework.CastMediaControlIntent
+import com.google.android.gms.cast.CastMediaControlIntent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,7 +65,7 @@ class DeviceDiscovery(private val context: Context) {
                 rebuild()
             }
         }
-        runCatching { nsdManager?.resolve(serviceInfo, listener) }
+        runCatching { nsdManager?.resolveService(serviceInfo, listener) }
     }
 
     // ------------------------------------------------------------------ Cast
