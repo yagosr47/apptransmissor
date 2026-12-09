@@ -36,6 +36,7 @@ apptransmissor/
         │       │   ├── device/DevicePosture.kt          # UiModeManager.UI_MODE_TYPE_TELEVISION
         │       │   ├── ui/theme/{PhoneTheme,TvTheme}.kt # material3 mobile e androidx.tv.material3
         │       │   ├── ui/focus/TvFocusModifiers.kt     # escala + borda de foco (D-Pad)
+        │       │   └── ui/focus/TvVirtualCursor.kt      # cursor virtual (bolinha) da TV
         │       │   └── util/Formatters.kt
         │       ├── data/
         │       │   ├── model/MediaModels.kt
@@ -80,6 +81,20 @@ apptransmissor/
   `FocusRequester` para foco inicial, sem nenhum elemento que exija toque.
 - **Celular** (`ui/phone/`): layout de toque com `NavigationBar` inferior, player que
   rotaciona automaticamente para landscape (`SCREEN_ORIENTATION_SENSOR_LANDSCAPE`).
+
+#### Cursor virtual da TV (estilo "mouse")
+
+Como o controle remoto não tem touchscreen, `core/ui/focus/TvVirtualCursor.kt` desenha uma
+**bolinha** na tela que as setas do D-pad movem livremente, como o cursor do app Downloader:
+
+- **Setas** movem a bolinha (passo proporcional ao tamanho da tela);
+- **OK / Enter** clica no elemento clicável sob a bolinha;
+- **Menu** liga/desliga o cursor (para quem preferir o foco direto do D-Pad);
+- o **foco visual** (escala + borda) acompanha a bolinha, e ao chegar perto da borda a
+  lista **rola** naquela direção.
+
+A integração é declarativa: `TvApp` envolve a UI com `TvCursorHost` e cada elemento
+clicável usa `Modifier.tvCursorTarget { ... }` (home, detalhe e player).
 
 ### Passo 3 — Player de alta performance (Media3/ExoPlayer)
 - `playback/ExoPlayerPlaybackController.kt`: HLS (`.m3u8`), DASH (`.mpd`) e MP4,
