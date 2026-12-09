@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SuggestionChip
@@ -48,9 +49,12 @@ import com.apptransmissor.app.ServiceLocator
 import com.apptransmissor.app.cast.CastTransport
 import com.apptransmissor.app.core.util.Formatters
 import com.apptransmissor.app.content.CatalogRepository
+import com.apptransmissor.app.media.download.DownloadRequest
 import com.apptransmissor.app.playback.PlaybackState
 import com.apptransmissor.app.playback.VideoQuality
+import com.apptransmissor.app.transmit.CastConstants
 import com.apptransmissor.app.transmit.DiscoveredDevice
+import com.apptransmissor.app.transmit.PlayRequest
 import com.apptransmissor.app.transmit.protocol.RemoteCommand
 import com.apptransmissor.app.transmit.protocol.RemoteEvent
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,6 +79,8 @@ fun PhoneCastScreen() {
     var connectedDevice by remember { mutableStateOf(ServiceLocator.remoteDevice) }
     var client by remember { mutableStateOf<com.apptransmissor.app.transmit.client.LocalRemoteClient?>(null) }
     var tvState by remember { mutableStateOf<PlaybackState?>(null) }
+    var manualIp by remember { mutableStateOf("") }
+    var showTransmit by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         onDispose { client?.close() }
@@ -110,6 +116,50 @@ fun PhoneCastScreen() {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                OutlinedTextField(
+                    value = manualIp,
+                    onValueChange = { manualIp = it },
+                    label = { Text(stringResource(R.string.transmitir_ip_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        val clean = manualIp.trim()
+                            .removePrefix("ws://")
+                            .removePrefix("http://")
+                            .substringBefore('/')
+                        val host = clean.substringBefore(':')
+                        val port = clean.substringAfter(':', "").toIntOrNull()
+                            ?: CastConstants.LOCAL_PORT
+                        if (host.isNotBlank()) {
+                            transmitter?.discovery?.addManualDevice(host, port)
+                            manualIp = ""
+                        }
+                    },
+                    enabled = manualIp.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.transmitir_ip_adicionar))
+                }
+            }
+
+            val current = ServiceLocator.remoteItem
+            if (current != null) {
+                item {
+                    Button(
+                        onClick = { showTransmit = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.Cast, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.transmitir_agora, current.title))
+                    }
+                }
+            }
+
             if (connectedDevice == null) {
                 item {
                     Text(
@@ -257,6 +307,39 @@ fun PhoneCastScreen() {
                     }
                 }
             }
+        }
+
+        if (showTransmit) {
+            val remoteItem = ServiceLocator.remoteItem
+            val remoteEpisode = ServiceLocator.remoteEpisode
+            val source = remoteItem?.sources?.firstOrNull()
+                ?: remoteEpisode?.sources?.firstOrNull()
+                ?: remoteItem?.episodes?.firstOrNull()?.sources?.firstOrNull()
+            TransmitPickerDialog(
+                devicesFlow = transmitter?.devices,
+                mode = TransmitMode.DIRECT,
+                directRequest = if (source != null) {
+                    PlayRequest(
+                        url = source.url,
+                        mimeType = source.mimeType,
+                        title = remoteEpisode?.title ?: remoteItem?.title,
+                        positionMs = tvState?.positionMs ?: 0L,
+                        audioLanguage = null,
+                        subtitleLanguage = null,
+                        qualityHeight = null
+                    )
+                } else {
+                    null
+                },
+                downloadRequest = source?.let {
+                    DownloadRequest(
+                        source = it,
+                        title = remoteEpisode?.title ?: remoteItem?.title ?: "video",
+                        expectedDurationMs = remoteEpisode?.durationMs ?: remoteItem?.durationMs ?: 0L
+                    )
+                },
+                onDismiss = { showTransmit = false }
+            )
         }
     }
 }

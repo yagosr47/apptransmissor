@@ -5,12 +5,17 @@ import android.content.Context
 import com.apptransmissor.app.content.CatalogRepository
 import com.apptransmissor.app.core.device.DevicePosture
 import com.apptransmissor.app.core.device.DevicePostureDetector
+import com.apptransmissor.app.core.util.NetworkUtils
 import com.apptransmissor.app.data.repository.FavoritesRepository
 import com.apptransmissor.app.data.model.Episode
 import com.apptransmissor.app.data.model.MediaItem
+import com.apptransmissor.app.media.download.MediaDownloader
+import com.apptransmissor.app.media.local.LocalMediaServer
+import com.apptransmissor.app.transmit.CastConstants
 import com.apptransmissor.app.transmit.DiscoveredDevice
 import com.apptransmissor.app.transmit.Transmitter
 import com.apptransmissor.app.transmit.server.TvReceiver
+import java.io.File
 
 /**
  * Localizador de serviços simples (sem Hilt, para manter o APK enxuto).
@@ -32,6 +37,13 @@ object ServiceLocator {
     var transmitter: Transmitter? = null
         private set
 
+    /**
+     * Servidor HTTP do celular: serve para a TV os vídeos baixados em
+     * `filesDir/downloads` (usado em "Baixar e transmitir").
+     */
+    var localMediaServer: LocalMediaServer? = null
+        private set
+
     fun initialize(app: Application) {
         appContext = app.applicationContext
         posture = DevicePostureDetector.detect(app)
@@ -44,7 +56,21 @@ object ServiceLocator {
             tvReceiver = TvReceiver(app).also { it.start() }
         } else {
             transmitter = Transmitter(app).also { it.start() }
+            localMediaServer = LocalMediaServer(
+                File(app.filesDir, MediaDownloader.DIRECTORY),
+                CastConstants.LOCAL_MEDIA_PORT
+            ).also { it.start() }
         }
+    }
+
+    /**
+     * URL do celular para um arquivo baixado, ex.:
+     * `http://192.168.0.12:8899/meu-video.mp4`. `null` se o IP não for resolvido.
+     */
+    fun localMediaUrl(fileName: String): String? {
+        val ip = NetworkUtils.localIpAddress(appContext) ?: return null
+        val port = localMediaServer?.boundPort ?: CastConstants.LOCAL_MEDIA_PORT
+        return "http://$ip:$port/$fileName"
     }
 
     // Sessão remota atual (para o celular controlar a TV).
@@ -57,5 +83,7 @@ object ServiceLocator {
         tvReceiver = null
         transmitter?.stop()
         transmitter = null
+        localMediaServer?.stop()
+        localMediaServer = null
     }
 }

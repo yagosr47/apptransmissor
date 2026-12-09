@@ -34,7 +34,10 @@ class DeviceDiscovery(private val context: Context) {
 
     private val discoveryListener = object : NsdManager.DiscoveryListener {
         override fun onDiscoveryStarted(serviceType: String) {}
-        override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {}
+        override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
+            // Alguns roteadores/ROMs falham na primeira tentativa; tenta de novo.
+            scheduleNsdRetry()
+        }
         override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
         override fun onDiscoveryStopped(serviceType: String) {}
 
@@ -46,6 +49,28 @@ class DeviceDiscovery(private val context: Context) {
             localServices.entries.removeIf { it.value.name == serviceInfo.serviceName }
             rebuild()
         }
+    }
+
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var nsdRetries = 0
+    private var retrying = false
+
+    private fun scheduleNsdRetry() {
+        if (retrying || nsdRetries >= NSD_RETRIES || !started) return
+        retrying = true
+        nsdRetries++
+        handler.postDelayed({
+            retrying = false
+            if (!started) return@postDelayed
+            runCatching {
+                nsdManager?.stopServiceDiscovery(discoveryListener)
+                nsdManager?.discoverServices(
+                    CastConstants.LOCAL_SERVICE_TYPE,
+                    NsdManager.PROTOCOL_DNS_SD,
+                    discoveryListener
+                )
+            }
+        }, NSD_RETRY_DELAY_MS)
     }
 
     private fun resolve(serviceInfo: NsdServiceInfo) {
@@ -106,6 +131,25 @@ class DeviceDiscovery(private val context: Context) {
         return castRouteById[routeId]
     }
 
+    /**
+     * Adiciona um receptor pelo `ip:porta` — necessário quando o mDNS/NSD não
+     * atravessa o roteador (rede convidado, AP isolation, IPv6-only etc.).
+     */
+    fun addManualDevice(host: String, port: Int, name: String = "TV (IP manual)") {
+        val cleanHost = host.trim().removePrefix("ws://").removePrefix("http://")
+            .substringBefore('/').substringBefore(':')
+        if (cleanHost.isEmpty()) return
+        val device = DiscoveredDevice(
+            id = "local-$cleanHost:$port",
+            name = name,
+            host = cleanHost,
+            port = port,
+            type = DeviceType.LOCAL
+        )
+        localServices[device.id] = device
+        rebuild()
+    }
+
     // ------------------------------------------------------------------- API
 
     fun start() {
@@ -137,5 +181,10 @@ class DeviceDiscovery(private val context: Context) {
 
     private fun rebuild() {
         _devices.value = (localServices.values + castRoutes.values).sortedBy { it.name }
+    }
+
+    private companion object {
+        const val NSD_RETRIES = 3
+        const val NSD_RETRY_DELAY_MS = 1_500L
     }
 }

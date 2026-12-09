@@ -33,6 +33,16 @@
     <string name="transmitir_titulo">Transmitir para TV</string>
     <string name="transmitir_procurando">Procurando dispositivos na rede…</string>
     <string name="transmitir_nenhum">Nenhum dispositivo encontrado. Abra o AppTransmissor na TV.</string>
+    <string name="transmitir_ip_hint">IP da TV (ex.: 192.168.0.10 ou 192.168.0.10:8888)</string>
+    <string name="transmitir_ip_adicionar">Adicionar TV pelo IP</string>
+    <string name="transmitir_ip_dica">Se a TV não aparecer, adicione o IP dela acima (o app usa a porta 8888).</string>
+    <string name="transmitir_agora">Transmitir: %1$s</string>
+    <string name="transmitindo_em">Transmitindo em %1$s</string>
+    <string name="transmitir_falha">Falha: %1$s</string>
+    <string name="baixar_e_transmitir">Baixar e transmitir</string>
+    <string name="baixando_progresso">Baixando… %1$s de %2$s</string>
+    <string name="baixar_limite_5h">Limite por vídeo: 5 horas (arquivos diretos, sem transcodificar)</string>
+    <string name="fechar">Fechar</string>
     <string name="controle_remoto">Controle remoto</string>
     <string name="play_pause">Play / Pause</string>
     <string name="voltar_10">Voltar 10 s</string>
