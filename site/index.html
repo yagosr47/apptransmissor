@@ -93,16 +93,13 @@
     <h1>AppTransmissor</h1>
     <p>Streaming de mídia com transmissão direta de URL do celular para a sua TV TCL (Google TV). Sem espelhamento de tela.</p>
 
-    <!--
-      Troque o href abaixo pelo endereço real do seu APK.
-      Exemplo com GitHub Releases:
-      https://github.com/SEU-USUARIO/apptransmissor/releases/latest/download/app-release.apk
-    -->
-    <a class="btn" id="downloadBtn" href="APK_URL_AQUI">⬇ Baixar APK (Android / TV)</a>
+    <!-- Link estável: o GitHub Actions publica/atualiza este arquivo a cada push na main. -->
+    <a class="btn" id="downloadBtn"
+       href="https://github.com/yagosr47/apptransmissor/releases/latest/download/app-debug.apk">⬇ Baixar APK (Android / TV)</a>
 
     <ol class="steps">
-      <li>No seu celular ou computador, <strong>gere o APK de release</strong> (<code>./gradlew :app:assembleRelease</code>).</li>
-      <li>Suba o APK para o <strong>GitHub Releases</strong> (ou outro serviço de arquivos) e coloque o link no botão acima.</li>
+      <li>Assim que a branch <code>main</code> receber uma atualização, o <strong>GitHub Actions</strong> compila o <code>app-debug.apk</code> e publica na aba <strong>Releases</strong> automaticamente.</li>
+      <li>No celular ou computador, você também pode gerar o APK: <code>./gradlew :app:assembleDebug</code>.</li>
       <li>Na TV, abra o <strong>navegador</strong> (ou o app <strong>Downloader</strong>) e acesse <code>https://seuprojeto.vercel.app</code>.</li>
       <li>Toque em <strong>Baixar APK</strong>, permita <strong>fontes desconhecidas</strong> e instale.</li>
     </ol>
