@@ -192,8 +192,10 @@ O workflow em `.github/workflows/build.yml` compila o **app-debug.apk** e public
 **Releases** automaticamente:
 
 - **Gatilho:** `push` na branch `main` (ou disparo manual em *Actions → Run workflow*).
-- **Passos:** JDK 17 (temurin) → Android SDK (plataforma 36 + build-tools 35) → Gradle 8.13
-  → `gradle assembleDebug` → publica/atualiza a release de tag `latest`.
+- **Passos:** JDK 17 (temurin) → Gradle 8.13 → `gradle :app:assembleDebug` → publica/atualiza
+  a release de tag `latest` com o `app-debug.apk` (~27 MB).
+- **SDK:** a imagem `ubuntu-latest` do GitHub Actions já inclui o Android SDK (plataforma 36,
+  build-tools e platform-tools), então não há etapa de instalação do SDK.
 - **Link estável do APK:**
   `https://github.com/yagosr47/apptransmissor/releases/latest/download/app-debug.apk`
 
