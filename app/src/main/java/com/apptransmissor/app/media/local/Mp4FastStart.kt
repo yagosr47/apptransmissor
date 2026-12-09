@@ -71,13 +71,25 @@ object Mp4FastStart {
         val mdat = atoms.firstOrNull { it.type == ATOM_MDAT } ?: return null
         if (moov.offset < mdat.offset) return input
 
-        val prefix = atoms.filter { it.offset < moov.offset }
-        val suffix = atoms.filter { it.offset > moov.offset }
+        // Ordem de saída: tudo o que vem antes do `mdat`, depois o `moov`, depois o
+        // `mdat` e o restante — assim o player já encontra o índice de mídia.
+        val order = atoms.filter { it.type != ATOM_MOOV }.toMutableList()
+        val mdatIndex = order.indexOfFirst { it.type == ATOM_MDAT }
+        if (mdatIndex < 0) return null
+        order.add(mdatIndex, moov)
 
-        // Novo offset do início dos dados do mdat, já com o moov à frente.
-        val prefixSize = prefix.sumOf { it.size }
-        val between = suffix.filter { it.offset < mdat.offset }.sumOf { it.size }
-        val newMdatData = prefixSize + moov.size + between + mdat.headerSize
+        // Offset dos dados do `mdat` no arquivo de saída.
+        var written = 0L
+        var newMdatData = -1L
+        for (atom in order) {
+            if (atom.type == ATOM_MDAT) {
+                newMdatData = written + atom.headerSize
+                break
+            }
+            written += atom.size
+        }
+        if (newMdatData < 0L) return null
+
         val oldMdatData = mdat.offset + mdat.headerSize
         val delta = newMdatData - oldMdatData
 
@@ -85,9 +97,13 @@ object Mp4FastStart {
         RandomAccessFile(input, "r").use { src ->
             RandomAccessFile(output, "rw").use { dst ->
                 dst.setLength(0L)
-                prefix.forEach { copyAtom(src, dst, it) }
-                dst.write(patchMoov(src, moov, delta))
-                suffix.forEach { copyAtom(src, dst, it) }
+                order.forEach { atom ->
+                    if (atom.type == ATOM_MOOV) {
+                        dst.write(patchMoov(src, atom, delta))
+                    } else {
+                        copyAtom(src, dst, atom)
+                    }
+                }
                 dst.fd.sync()
             }
         }

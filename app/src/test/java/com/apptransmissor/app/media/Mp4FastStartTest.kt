@@ -1,6 +1,7 @@
 package com.apptransmissor.app.media
 
 import com.apptransmissor.app.media.local.Mp4FastStart
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,6 +37,27 @@ class Mp4FastStartTest {
         // Novo layout: ftyp | moov | mdat → dados do mdat em ftyp + moov + 8.
         val expected = ftyp.size + moov.size + 8
         assertEquals(listOf(expected), stcoEntries(output.readBytes()))
+    }
+
+    @Test
+    fun offsetsApontamParaOsMesmosDados() {
+        val mdatData = ByteArray(256) { (it * 7).toByte() }
+        val ftyp = atom("ftyp", payload("isom", int(0), "isom", "mp41"))
+        val mdat = atom("mdat", mdatData)
+        val moov = box("moov", box("trak", box("mdia", box("minf", box("stbl", stco(32))))))
+
+        val dir = Files.createTempDirectory("apptransmissor-faststart").toFile()
+        val input = File(dir, "in.mp4").apply { writeBytes(ftyp + mdat + moov) }
+        val output = File(dir, "out.mp4")
+        Mp4FastStart.fastStart(input, output)
+
+        val outBytes = output.readBytes()
+        val patched = stcoEntries(outBytes).single()
+        // O offset do chunk deve apontar para os mesmos bytes de mídia.
+        assertArrayEquals(
+            input.readBytes().copyOfRange(32, 32 + mdatData.size),
+            outBytes.copyOfRange(patched, patched + mdatData.size)
+        )
     }
 
     @Test
