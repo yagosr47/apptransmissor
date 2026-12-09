@@ -3,6 +3,9 @@ name: Diagnóstico SDK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   diag:
     runs-on: ubuntu-latest
@@ -34,9 +37,9 @@ jobs:
           } > diag.txt 2>&1
           cat diag.txt
 
-      - name: Subir diagnóstico
-        uses: actions/upload-artifact@v4
-        with:
-          name: diag-output
-          path: diag.txt
-          if-no-files-found: warn
+      - name: Gravar resultado no repositório
+        run: |
+          gh api -X PUT "repos/yagosr47/apptransmissor/contents/diag-output/diag-${{ github.run_id }}.txt" \
+            -f message="diag output ${{ github.run_id }}" \
+            -f content="$(base64 -w0 diag.txt)" \
+            -f branch=arena/ab2b8db5-apptransmissor
