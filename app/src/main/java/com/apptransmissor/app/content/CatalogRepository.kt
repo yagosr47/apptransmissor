@@ -139,4 +139,17 @@ object CatalogRepository {
     fun clearMessage() {
         _state.update { it.copy(message = null) }
     }
+
+    /** Filtra as faixas por título ou gênero (usado na busca da Home). */
+    fun filter(categories: List<MediaCategory>, query: String): List<MediaCategory> {
+        val q = query.trim()
+        if (q.isEmpty()) return categories
+        return categories.mapNotNull { category ->
+            val items = category.items.filter {
+                it.title.contains(q, ignoreCase = true) ||
+                    it.genre.contains(q, ignoreCase = true)
+            }
+            if (items.isEmpty()) null else category.copy(items = items)
+        }
+    }
 }

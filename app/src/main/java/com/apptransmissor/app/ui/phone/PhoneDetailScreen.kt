@@ -16,6 +16,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -25,16 +27,22 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.apptransmissor.app.R
 import com.apptransmissor.app.core.util.Formatters
 import com.apptransmissor.app.data.model.Episode
 import com.apptransmissor.app.data.model.MediaItem
 import com.apptransmissor.app.content.CatalogRepository
+import com.apptransmissor.app.data.repository.FavoritesRepository
 import com.apptransmissor.app.ui.common.PosterImage
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -45,6 +53,8 @@ fun PhoneDetailScreen(
     onPlay: (episodeId: String?, sourceIndex: Int) -> Unit
 ) {
     val item = remember(mediaId) { CatalogRepository.findById(mediaId) }
+    val favorites by FavoritesRepository.ids.collectAsStateWithLifecycle()
+    val isFavorite = item?.id in favorites
 
     if (item == null) {
         Scaffold(topBar = {
@@ -71,6 +81,15 @@ fun PhoneDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { item.id.let(FavoritesRepository::toggle) }) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
+                            contentDescription = stringResource(R.string.favoritar),
+                            tint = if (isFavorite) Color(0xFFFFC107) else Color.Unspecified
+                        )
                     }
                 }
             )

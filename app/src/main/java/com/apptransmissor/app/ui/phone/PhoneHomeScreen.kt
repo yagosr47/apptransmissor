@@ -16,12 +16,16 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apptransmissor.app.content.CatalogRepository
 import com.apptransmissor.app.data.model.MediaItem
+import com.apptransmissor.app.data.repository.FavoritesRepository
 import com.apptransmissor.app.ui.common.PosterImage
 
 /**
@@ -44,8 +49,12 @@ fun PhoneHomeScreen(
     onPlay: (String, String?, Int) -> Unit
 ) {
     val state by CatalogRepository.state.collectAsStateWithLifecycle()
+    val favorites by FavoritesRepository.ids.collectAsStateWithLifecycle()
+    var query by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { CatalogRepository.refresh() }
 
+    val allItems = state.categories.flatMap { it.items }.distinctBy { it.id }
+    val favoriteItems = allItems.filter { it.id in favorites }
     val featured = state.categories.firstOrNull { it.items.isNotEmpty() }?.items?.firstOrNull()
 
     Scaffold(
@@ -56,38 +65,99 @@ fun PhoneHomeScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            if (featured != null) {
-                item(key = "featured") {
-                    PhoneFeaturedBanner(
-                        item = featured,
-                        onOpen = onOpen,
-                        onPlay = onPlay
-                    )
-                }
+            item(key = "search") {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text(stringResource(R.string.buscar_hint)) },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+                )
             }
 
-            state.categories.forEach { category ->
-                item(key = category.id) {
-                    Column(
-                        modifier = Modifier.padding(
-                            start = 16.dp, end = 16.dp, top = 18.dp
+            if (query.isNotBlank()) {
+                val results = CatalogRepository.filter(state.categories, query)
+                if (results.isEmpty()) {
+                    item(key = "no-results") {
+                        Text(
+                            text = stringResource(R.string.buscar_nenhum, query),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(16.dp)
                         )
-                    ) {
-                        Text(category.title, style = MaterialTheme.typography.titleLarge)
-                        category.subtitle?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall)
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(category.items, key = { it.id }) { item ->
-                                PhoneMediaCard(
-                                    item = item,
-                                    onClick = { onOpen(item.id) }
-                                )
-                            }
+                    }
+                } else {
+                    results.forEach { category ->
+                        item(key = "search-${category.id}") {
+                            PhoneCategorySection(
+                                title = category.title,
+                                subtitle = category.subtitle,
+                                sectionItems = category.items,
+                                onOpen = onOpen
+                            )
                         }
                     }
                 }
+            } else {
+                if (featured != null) {
+                    item(key = "featured") {
+                        PhoneFeaturedBanner(
+                            item = featured,
+                            onOpen = onOpen,
+                            onPlay = onPlay
+                        )
+                    }
+                }
+
+                if (favoriteItems.isNotEmpty()) {
+                    item(key = "favorites") {
+                        PhoneCategorySection(
+                            title = stringResource(R.string.minha_lista),
+                            subtitle = null,
+                            sectionItems = favoriteItems,
+                            onOpen = onOpen
+                        )
+                    }
+                }
+
+                state.categories.forEach { category ->
+                    item(key = category.id) {
+                        PhoneCategorySection(
+                            title = category.title,
+                            subtitle = category.subtitle,
+                            sectionItems = category.items,
+                            onOpen = onOpen
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Faixa com título + carrossel horizontal (celular). */
+@Composable
+private fun PhoneCategorySection(
+    title: String,
+    subtitle: String?,
+    sectionItems: List<MediaItem>,
+    onOpen: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp)
+    ) {
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        subtitle?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall)
+        }
+        Spacer(Modifier.height(10.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(sectionItems, key = { it.id }) { item ->
+                PhoneMediaCard(
+                    item = item,
+                    onClick = { onOpen(item.id) }
+                )
             }
         }
     }

@@ -18,15 +18,20 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.apptransmissor.app.R
 import com.apptransmissor.app.core.ui.focus.LocalTvCursorController
 import com.apptransmissor.app.core.ui.focus.tvCursorTarget
 import com.apptransmissor.app.core.ui.focus.tvFocus
 import com.apptransmissor.app.content.CatalogRepository
+import com.apptransmissor.app.data.repository.FavoritesRepository
 import com.apptransmissor.app.ui.common.PosterImage
 
 /** Detalhe do conteúdo na TV, com foco inicial no botão principal. */
@@ -40,6 +45,8 @@ fun TvDetailScreen(
     val primaryFocus = remember { FocusRequester() }
     val firstEpisodeFocus = remember { FocusRequester() }
     val cursor = LocalTvCursorController.current
+    val favorites by FavoritesRepository.ids.collectAsStateWithLifecycle()
+    val isFavorite = item.id in favorites
 
     if (item == null) {
         Column(Modifier.fillMaxSize().padding(48.dp)) {
@@ -97,6 +104,21 @@ fun TvDetailScreen(
                 }
                 Button(onClick = onBack, modifier = backModifier) {
                     Text("Voltar")
+                }
+                val favoriteModifier = if (cursor != null) {
+                    Modifier.tvFocus().tvCursorTarget(cursor) { FavoritesRepository.toggle(item.id) }
+                } else {
+                    Modifier.tvFocus()
+                }
+                Button(
+                    onClick = { FavoritesRepository.toggle(item.id) },
+                    modifier = favoriteModifier
+                ) {
+                    Text(
+                        stringResource(
+                            if (isFavorite) R.string.favorito else R.string.favoritar
+                        )
+                    )
                 }
             }
 
