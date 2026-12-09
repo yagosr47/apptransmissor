@@ -64,9 +64,35 @@
     <string name="tv_tab_inicio">Início</string>
     <string name="tv_tab_extensoes">Extensões</string>
     <string name="tv_destaque">Destaque</string>
+    <string name="tv_voltar">Voltar</string>
+    <string name="tv_play">Reproduzir</string>
+    <string name="tv_pause">Pausar</string>
+    <string name="tv_voltar_10">-10 s</string>
+    <string name="tv_avancar_10">+10 s</string>
+    <string name="tv_qualidade">Qualidade</string>
+    <string name="tv_audio">Áudio</string>
+    <string name="tv_audio_padrao">Padrão</string>
+    <string name="tv_legenda">Legenda</string>
+    <string name="tv_legenda_desligada">Desligada</string>
+    <string name="tv_seek_preview">Prévia</string>
+    <string name="tv_seek_confirm_hint">Aperte OK para confirmar</string>
     <string name="home_reproduzir">Reproduzir</string>
     <string name="home_detalhes">Detalhes</string>
     <string name="home_carregando">Carregando catálogo…</string>
+
+    <!-- Atualização do app -->
+    <string name="tab_atualizar">Atualizar</string>
+    <string name="atualizar_titulo">Atualização do app</string>
+    <string name="atualizar_verificar">Verificar atualização</string>
+    <string name="atualizar_verificando">Verificando…</string>
+    <string name="atualizar_baixar_instalar">Baixar e instalar</string>
+    <string name="atualizar_baixando">Baixando o APK…</string>
+    <string name="atualizar_versao_app">Versão instalada: %1$s (%2$d)</string>
+    <string name="atualizar_ultima_release">Última versão disponível: %1$s</string>
+    <string name="atualizar_publicada_em">Publicada em: %1$s</string>
+    <string name="atualizar_erro">Não foi possível verificar: %1$s</string>
+    <string name="atualizar_download_falha">Falha ao baixar o APK.</string>
+    <string name="atualizar_obs">O sistema pede confirmação para instalar. Instalar por cima mantém favoritos e extensões.</string>
 
     <!-- Busca / Minha lista -->
     <string name="buscar">Buscar</string>

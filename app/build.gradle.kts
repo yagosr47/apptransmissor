@@ -19,6 +19,17 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+// -----------------------------------------------------------------------------
+// versionCode automático
+// No CI (GitHub Actions) usa o número da execução, que é sempre crescente — assim
+// cada release pode ser instalada por cima da anterior como atualização. Localmente
+// fica 1, a menos que seja passado -PversionCode=<n>.
+// -----------------------------------------------------------------------------
+val appVersionCode: Int =
+    (project.findProperty("versionCode") as? String)?.toIntOrNull()
+        ?: System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+        ?: 1
+
 android {
     namespace = "com.apptransmissor.app"
     compileSdk = 36
@@ -27,7 +38,7 @@ android {
         applicationId = "com.apptransmissor.app"
         minSdk = 26                 // Android 8.0+
         targetSdk = 36
-        versionCode = 1
+        versionCode = appVersionCode
         versionName = "1.0.0"
 
         vectorDrawables { useSupportLibrary = true }

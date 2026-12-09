@@ -64,7 +64,12 @@ class TvCursorTarget(
     val id: Any,
     val bounds: Rect,
     val onClick: () -> Unit,
-    val focusRequester: FocusRequester
+    val focusRequester: FocusRequester,
+    /**
+     * Quando definido, ←/→ ajustam **este** alvo (ex.: barra de seek) em vez de
+     * moverem a bolinha. O OK continua sendo `onClick`.
+     */
+    val onHorizontalKey: ((direction: Int) -> Unit)? = null
 )
 
 /**
@@ -88,6 +93,12 @@ class TvCursorController {
     /** Id do alvo sob a bolinha (para o realce de foco acompanhar o cursor). */
     var targetId by mutableStateOf<Any?>(null)
         private set
+
+    /**
+     * Chamado a cada tecla do D-pad/OK consumida (usuário "mexeu" no controle).
+     * A UI usa isso para reaparecer (auto-hide) e reiniciar o temporizador.
+     */
+    var onUserActivity: ((key: Key?) -> Unit)? = null
 
     private val targets = mutableStateListOf<TvCursorTarget>()
     private var centered = false
@@ -152,6 +163,7 @@ class TvCursorController {
     fun click(): Boolean {
         val target = currentTarget() ?: return false
         target.onClick()
+        onUserActivity?.invoke(Key.DirectionCenter)
         return true
     }
 
@@ -163,15 +175,28 @@ class TvCursorController {
         if (!enabled) return false
         if (event.type != KeyEventType.KeyDown) return false
 
-        return when (event.key) {
+        val handled = when (event.key) {
             Key.DirectionUp -> { moveAndPush(FocusDirection.Up, focusManager); true }
             Key.DirectionDown -> { moveAndPush(FocusDirection.Down, focusManager); true }
-            Key.DirectionLeft -> { moveAndPush(FocusDirection.Left, focusManager); true }
-            Key.DirectionRight -> { moveAndPush(FocusDirection.Right, focusManager); true }
+            Key.DirectionLeft, Key.DirectionRight -> {
+                val direction = if (event.key == Key.DirectionLeft) -1 else 1
+                val handler = currentTarget()?.onHorizontalKey
+                if (handler != null) {
+                    handler(direction)
+                } else {
+                    moveAndPush(
+                        if (direction < 0) FocusDirection.Left else FocusDirection.Right,
+                        focusManager
+                    )
+                }
+                true
+            }
             Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> click()
             Key.Menu -> { toggle(); true }
             else -> false
         }
+        if (handled) onUserActivity?.invoke(event.key)
+        return handled
     }
 
     /**
@@ -287,7 +312,7 @@ private fun TvCursorBall(controller: TvCursorController) {
 fun Modifier.tvCursorTarget(
     controller: TvCursorController,
     onClick: () -> Unit
-): Modifier = tvCursorTarget(controller, focusRequester = null, onClick = onClick)
+): Modifier = tvCursorTarget(controller, focusRequester = null, onHorizontalKey = null, onClick = onClick)
 
 /** Versão curta: usa o controller fornecido por [TvCursorHost]. */
 fun Modifier.tvCursorTarget(onClick: () -> Unit): Modifier = composed {
@@ -295,19 +320,25 @@ fun Modifier.tvCursorTarget(onClick: () -> Unit): Modifier = composed {
     if (controller == null) {
         this
     } else {
-        this.tvCursorTarget(controller, focusRequester = null, onClick = onClick)
+        this.tvCursorTarget(controller, focusRequester = null, onHorizontalKey = null, onClick = onClick)
     }
 }
 
+/**
+ * Versão completa: além do clique, ←/→ podem ser delegados ao alvo (ex.: barra
+ * de progresso), deixando o OK para a confirmação.
+ */
 fun Modifier.tvCursorTarget(
     controller: TvCursorController,
-    focusRequester: FocusRequester?,
+    focusRequester: FocusRequester? = null,
+    onHorizontalKey: ((direction: Int) -> Unit)? = null,
     onClick: () -> Unit
 ): Modifier = composed {
     val internalRequester = remember { FocusRequester() }
     val requester = focusRequester ?: internalRequester
     val id = remember { Any() }
     val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnHorizontalKey by rememberUpdatedState(onHorizontalKey)
 
     DisposableEffect(id) {
         onDispose { controller.unregister(id) }
@@ -321,7 +352,8 @@ fun Modifier.tvCursorTarget(
                     id = id,
                     bounds = coords.boundsInRoot(),
                     onClick = { currentOnClick() },
-                    focusRequester = requester
+                    focusRequester = requester,
+                    onHorizontalKey = currentOnHorizontalKey
                 )
             )
         }

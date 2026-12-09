@@ -100,6 +100,23 @@ Como o controle remoto não tem touchscreen, `core/ui/focus/TvVirtualCursor.kt` 
 A integração é declarativa: `TvApp` envolve a UI com `TvCursorHost` e cada elemento
 clicável usa `Modifier.tvCursorTarget { ... }` (home, detalhe e player).
 
+#### Player da TV (auto-hide, seek com prévia)
+
+O `ui/tv/TvPlayerScreen.kt` desenha a interface por cima do `PlayerView` do Media3:
+
+- **Auto-hide**: a barra superior (botão Voltar + título) e os comandos inferiores
+  aparecem ao abrir e **se escondem sozinhos após 4 s** sem uso. Qualquer tecla do
+  D-pad ou clique (a bolinha do cursor) os faz voltar.
+- **Barra de progresso**: ←/→ escolhem o tempo **sem alterar a reprodução**; o tempo
+  exibido mostra o valor escolhido e o seek só é aplicado ao apertar **OK/Enter**.
+  Um segundo `ExoPlayer` mudo (`res/layout/tv_preview_player.xml`, `texture_view`)
+  exibe a **prévia da cena** do instante escolhido antes de confirmar.
+- **Comandos**: Voltar, −10 s, Play/Pausar, +10 s, Qualidade, Áudio e Legenda —
+  com ícone + rótulo e realce de foco claro. Nenhuma informação técnica
+  (frame/pts/resolução) é exibida.
+- **Saída**: sair do player (Voltar) **para a reprodução** (`stop()`); sair do app
+  (`MainActivity.onStop`) **pausa e encerra o som**, para continuar depois.
+
 #### Busca e "Minha lista"
 
 A Home (TV e celular) tem um campo de **busca** que filtra o catálogo por título e gênero
@@ -358,6 +375,22 @@ O workflow em `.github/workflows/build.yml` compila o **app-debug.apk** e public
 
 A página `site/` usa esse link, então o fluxo é: push na `main` → Actions gera e publica o
 APK → você baixa na TV pelo navegador/Downloader.
+
+### Atualizações (versionCode e verificador no app)
+
+- **`versionCode` automático:** no CI o `app/build.gradle.kts` usa o número da execução do
+  GitHub Actions (`GITHUB_RUN_NUMBER`), sempre crescente. Cada release, portanto, pode ser
+  **instalada por cima da anterior** como atualização (sem desinstalar, mantendo favoritos,
+  extensões e lista). Localmente o `versionCode` é `1` (ou o valor de `-PversionCode=<n>`).
+- **Verificador de atualização:** a aba **Atualizar** na TV (e em *Ajustes* no celular)
+  consulta `UpdateChecker` (API de releases do GitHub), mostra a versão instalada e a
+  última publicada e, se você quiser, **baixa o APK e abre o instalador do sistema**.
+  O sistema sempre pede confirmação; nada é instalado sozinho.
+- **Permissão extra:** `REQUEST_INSTALL_PACKAGES` (normal, sem prompt de runtime) é usada
+  apenas para abrir o instalador com o APK baixado. As demais continuam mínimas
+  (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`).
+- O **link estável** continua o mesmo (`releases/latest/download/app-debug.apk`), então
+  dá para atualizar também pelo navegador da TV, se preferir.
 
 ## 8. Notas de produção
 
