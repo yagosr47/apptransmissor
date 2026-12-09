@@ -219,6 +219,10 @@ Sem `keystore.properties`, o `assembleRelease` usa o keystore de debug (só para
    (play/pause, ±10 s, volume, qualidade, próximo episódio).
 7. Bloqueie a tela do celular: a TV continua reproduzindo (não há espelhamento).
 
+> Se a TV mostrar **“Falha na reprodução: …”** em vez do vídeo, o problema é a fonte
+> (URL inacessível da TV, mimeType errado ou rede bloqueada) — não o envio. O erro
+> aparece na tela em vez de deixar só o preto.
+
 ### Baixar e transmitir (modo offline)
 
 Para fontes que a TV não alcança (ou quando você quer assistir sem depender da
