@@ -46,7 +46,7 @@ fun TvDetailScreen(
     val firstEpisodeFocus = remember { FocusRequester() }
     val cursor = LocalTvCursorController.current
     val favorites by FavoritesRepository.ids.collectAsStateWithLifecycle()
-    val isFavorite = item.id in favorites
+    val isFavorite = item != null && item.id in favorites
 
     if (item == null) {
         Column(Modifier.fillMaxSize().padding(48.dp)) {

@@ -54,7 +54,7 @@ fun PhoneDetailScreen(
 ) {
     val item = remember(mediaId) { CatalogRepository.findById(mediaId) }
     val favorites by FavoritesRepository.ids.collectAsStateWithLifecycle()
-    val isFavorite = item?.id in favorites
+    val isFavorite = item != null && item.id in favorites
 
     if (item == null) {
         Scaffold(topBar = {
