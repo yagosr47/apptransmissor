@@ -15,17 +15,17 @@ jobs:
           node --version
           java -version 2>&1 | head -3
           echo "--- conteúdo de ANDROID_HOME ---"
-          ls -1 "$ANDROID_HOME" 2>&1
+          ls -1 "$ANDROID_HOME" 2>&1 || true
           echo "--- platforms ---"
-          ls -1 "$ANDROID_HOME/platforms" 2>&1
+          ls -1 "$ANDROID_HOME/platforms" 2>&1 || true
           echo "--- build-tools ---"
-          ls -1 "$ANDROID_HOME/build-tools" 2>&1
+          ls -1 "$ANDROID_HOME/build-tools" 2>&1 || true
           echo "--- cmdline-tools ---"
-          ls -1 "$ANDROID_HOME/cmdline-tools" 2>&1
+          ls -1 "$ANDROID_HOME/cmdline-tools" 2>&1 || true
           echo "--- licenças ---"
-          ls -1 "$ANDROID_HOME/licenses" 2>&1
+          ls -1 "$ANDROID_HOME/licenses" 2>&1 || true
           echo "--- which ---"
-          which sdkmanager adb java 2>&1
+          which sdkmanager adb java 2>&1 || true
           echo "FIM"
 
       - name: setup-android v4 (packages vazio)
