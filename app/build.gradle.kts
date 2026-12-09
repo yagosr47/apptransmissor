@@ -85,6 +85,11 @@ android {
         }
     }
 
+    testOptions {
+        // Testes unitários locais usam android.util.Log (download/servidor HTTP).
+        unitTests.isReturnDefaultValues = true
+    }
+
     // APK enxuto: divide por ABI é opcional; aqui mantemos um único APK universal
     // (compatível com TVs ARM e emuladores x86_64) e deixamos o R8 enxugar o código.
 }

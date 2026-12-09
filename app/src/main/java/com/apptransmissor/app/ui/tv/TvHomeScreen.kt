@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,6 +46,7 @@ import com.apptransmissor.app.core.ui.focus.LocalTvCursorController
 import com.apptransmissor.app.core.ui.focus.TvCursorController
 import com.apptransmissor.app.core.ui.focus.tvCursorTarget
 import com.apptransmissor.app.core.ui.focus.tvFocus
+import com.apptransmissor.app.core.util.NetworkUtils
 import com.apptransmissor.app.data.model.MediaItem
 import com.apptransmissor.app.data.repository.FavoritesRepository
 import com.apptransmissor.app.transmit.CastConstants
@@ -404,6 +406,8 @@ fun TvMediaCard(
 /** Painel "Transmitir" (receptor local). */
 @Composable
 private fun TvCastPanel() {
+    val context = LocalContext.current
+    val ip = remember { NetworkUtils.localIpAddress(context) }
     Column {
         Text(stringResource(R.string.tv_receptor_ativo), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
@@ -417,6 +421,12 @@ private fun TvCastPanel() {
             text = "No celular, abra o AppTransmissor, toque em Transmitir e escolha esta TV. " +
                 "A TV baixa e reproduz o vídeo direto da fonte, em 1080p/4K.",
             style = MaterialTheme.typography.bodyMedium
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = "Se a TV não aparecer na lista do celular, use este IP: " +
+                "${ip ?: "—"} (porta ${CastConstants.LOCAL_PORT})",
+            style = MaterialTheme.typography.titleSmall
         )
     }
 }

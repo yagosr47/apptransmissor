@@ -15,6 +15,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -23,12 +25,15 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,11 +43,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apptransmissor.app.R
+import com.apptransmissor.app.ServiceLocator
 import com.apptransmissor.app.core.util.Formatters
 import com.apptransmissor.app.data.model.Episode
 import com.apptransmissor.app.data.model.MediaItem
+import com.apptransmissor.app.data.model.MediaMime
 import com.apptransmissor.app.content.CatalogRepository
 import com.apptransmissor.app.data.repository.FavoritesRepository
+import com.apptransmissor.app.media.download.DownloadRequest
+import com.apptransmissor.app.transmit.PlayRequest
 import com.apptransmissor.app.ui.common.PosterImage
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,6 +64,18 @@ fun PhoneDetailScreen(
     val item = remember(mediaId) { CatalogRepository.findById(mediaId) }
     val favorites by FavoritesRepository.ids.collectAsStateWithLifecycle()
     val isFavorite = item != null && item.id in favorites
+    var showTransmit by remember { mutableStateOf(false) }
+    var transmitMode by remember { mutableStateOf(TransmitMode.DIRECT) }
+
+    // Fonte usada na transmissão: a primeira disponível (do item ou do 1º episódio).
+    val firstSource = item?.sources?.firstOrNull()
+        ?: item?.episodes?.firstOrNull()?.sources?.firstOrNull()
+    // Download direto só para arquivos (HLS/DASH precisam de outro fluxo).
+    val downloadSource = firstSource?.takeIf {
+        it.mimeType != MediaMime.HLS && it.mimeType != MediaMime.DASH
+    }
+    val transmitDurationMs = item?.durationMs?.takeIf { it > 0 }
+        ?: item?.episodes?.firstOrNull()?.durationMs ?: 0L
 
     if (item == null) {
         Scaffold(topBar = {
@@ -132,6 +153,33 @@ fun PhoneDetailScreen(
                         if (canPlay) "Reproduzir" else stringResource(R.string.sem_fonte)
                     )
                 }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            transmitMode = TransmitMode.DIRECT
+                            showTransmit = true
+                        },
+                        enabled = firstSource != null,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Filled.Cast, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.transmitir))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            transmitMode = TransmitMode.DOWNLOAD
+                            showTransmit = true
+                        },
+                        enabled = downloadSource != null,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Filled.Download, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.baixar_e_transmitir))
+                    }
+                }
             }
 
             if (item.isSeries) {
@@ -142,6 +190,30 @@ fun PhoneDetailScreen(
                     EpisodeRow(episode = episode) { onPlay(episode.id, 0) }
                 }
             }
+        }
+
+        if (showTransmit && firstSource != null) {
+            TransmitPickerDialog(
+                devicesFlow = ServiceLocator.transmitter?.devices,
+                mode = transmitMode,
+                directRequest = PlayRequest(
+                    url = firstSource.url,
+                    mimeType = firstSource.mimeType,
+                    title = item.title,
+                    positionMs = 0L,
+                    audioLanguage = null,
+                    subtitleLanguage = null,
+                    qualityHeight = null
+                ),
+                downloadRequest = downloadSource?.let { source ->
+                    DownloadRequest(
+                        source = source,
+                        title = item.title,
+                        expectedDurationMs = transmitDurationMs
+                    )
+                },
+                onDismiss = { showTransmit = false }
+            )
         }
     }
 }

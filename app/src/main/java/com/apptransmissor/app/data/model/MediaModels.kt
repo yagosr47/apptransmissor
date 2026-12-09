@@ -7,6 +7,17 @@ object MediaMime {
     const val MP4 = "video/mp4"
     const val VTT = "text/vtt"
     const val SRT = "application/x-subrip"
+
+    /** mimeType de um arquivo pela extensão. */
+    fun fromExtension(extension: String): String = when (extension.lowercase().trimStart('.')) {
+        "m4v" -> MP4
+        "mkv" -> "video/x-matroska"
+        "webm" -> "video/webm"
+        "mov" -> "video/quicktime"
+        "ts" -> "video/mp2t"
+        "avi" -> "video/x-msvideo"
+        else -> MP4
+    }
 }
 
 /** Uma fonte de vídeo reproduzível (HLS, DASH ou MP4). */

@@ -13,4 +13,10 @@ object CastConstants {
     /** Serviço NSD anunciado pela TV e descoberto pelo celular. */
     const val LOCAL_SERVICE_TYPE = "_apptransmissor._tcp."
     const val LOCAL_PORT = 8888
+
+    /**
+     * Porta do servidor HTTP que roda no **celular** para servir os vídeos baixados
+     * para a TV (`http://<ip-do-celular>:8899/<arquivo>`).
+     */
+    const val LOCAL_MEDIA_PORT = 8899
 }

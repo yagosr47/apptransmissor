@@ -17,6 +17,16 @@ object Formatters {
         }
     }
 
+    /** 1536L -> "1.5 KB"; 5368709120L -> "5.0 GB". */
+    fun bytes(value: Long): String {
+        if (value < 1024L) return "$value B"
+        val kb = value / 1024.0
+        if (kb < 1024.0) return String.format(Locale.US, "%.1f KB", kb)
+        val mb = kb / 1024.0
+        if (mb < 1024.0) return String.format(Locale.US, "%.1f MB", mb)
+        return String.format(Locale.US, "%.1f GB", mb / 1024.0)
+    }
+
     fun qualityLabel(height: Int?): String = when (height) {
         null -> "Auto"
         2160 -> "4K"

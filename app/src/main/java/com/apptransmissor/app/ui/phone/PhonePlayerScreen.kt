@@ -2,7 +2,6 @@ package com.apptransmissor.app.ui.phone
 
 import android.app.Activity
 import android.content.pm.ActivityInfo
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,20 +29,17 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,9 +61,7 @@ import com.apptransmissor.app.playback.ExoPlayerPlaybackController
 import com.apptransmissor.app.playback.MediaSpec
 import com.apptransmissor.app.playback.SubtitleOption
 import com.apptransmissor.app.playback.VideoQuality
-import com.apptransmissor.app.transmit.DiscoveredDevice
 import com.apptransmissor.app.transmit.PlayRequest
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -88,7 +82,6 @@ fun PhonePlayerScreen(
     val context = LocalContext.current
     val appContext = context.applicationContext
     val activity = context as? Activity
-    val scope = rememberCoroutineScope()
 
     val item: MediaItem? = remember(mediaId) { CatalogRepository.findById(mediaId) }
     val episode: Episode? = remember(item, episodeId) {
@@ -230,17 +223,12 @@ fun PhonePlayerScreen(
 
         if (showDevices) {
             val transmitter = ServiceLocator.transmitter
-            DevicePickerDialog(
+            val source = currentSource
+            TransmitPickerDialog(
                 devicesFlow = transmitter?.devices,
-                onDismiss = { showDevices = false },
-                onSelected = { device ->
-                    showDevices = false
-                    val source = currentSource ?: return@DevicePickerDialog
-                    // Guarda a sessão para o controle remoto.
-                    ServiceLocator.remoteItem = item
-                    ServiceLocator.remoteEpisode = episode
-                    ServiceLocator.remoteDevice = device
-                    val request = PlayRequest(
+                mode = TransmitMode.DIRECT,
+                directRequest = if (source != null) {
+                    PlayRequest(
                         url = source.url,
                         mimeType = source.mimeType,
                         title = state.title ?: episode?.title ?: item?.title,
@@ -249,15 +237,16 @@ fun PhonePlayerScreen(
                         subtitleLanguage = subtitleLanguage,
                         qualityHeight = quality.height
                     )
-                    scope.launch {
-                        val result = transmitter?.send(device, request)
-                        val message = if (result?.isSuccess == true) {
-                            "Transmitindo em ${device.name}"
-                        } else {
-                            "Falha: ${result?.exceptionOrNull()?.message ?: "dispositivo indisponível"}"
-                        }
-                        Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
-                    }
+                } else {
+                    null
+                },
+                downloadRequest = null,
+                onDismiss = { showDevices = false },
+                // Guarda a sessão para o controle remoto.
+                onWillTransmit = { device ->
+                    ServiceLocator.remoteItem = item
+                    ServiceLocator.remoteEpisode = episode
+                    ServiceLocator.remoteDevice = device
                 }
             )
         }
@@ -347,35 +336,4 @@ private fun ChoiceRow(
             )
         }
     }
-}
-
-@Composable
-private fun DevicePickerDialog(
-    devicesFlow: kotlinx.coroutines.flow.StateFlow<List<DiscoveredDevice>>?,
-    onDismiss: () -> Unit,
-    onSelected: (DiscoveredDevice) -> Unit
-) {
-    val flow = devicesFlow ?: remember { MutableStateFlow(emptyList()) }
-    val devices by flow.collectAsStateWithLifecycle()
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Transmitir para TV") },
-        text = {
-            if (devices.isEmpty()) {
-                Text("Procurando dispositivos na rede… Abra o AppTransmissor na TV.")
-            } else {
-                Column {
-                    devices.forEach { device ->
-                        TextButton(onClick = { onSelected(device) }) {
-                            Text("${device.name} • ${device.subtitle}")
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Fechar") }
-        }
-    )
 }
