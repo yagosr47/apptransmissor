@@ -1,6 +1,8 @@
 package com.apptransmissor.app.transmit.server
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import com.apptransmissor.app.data.model.MediaMime
 import com.apptransmissor.app.playback.ExoPlayerPlaybackController
 import com.apptransmissor.app.playback.MediaSpec
@@ -17,6 +19,8 @@ import kotlinx.coroutines.flow.StateFlow
  */
 class TvPlaybackOrchestrator(private val context: Context) {
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     val controller = ExoPlayerPlaybackController(context.applicationContext)
 
     val state: StateFlow<PlaybackState> get() = controller.state
@@ -25,7 +29,17 @@ class TvPlaybackOrchestrator(private val context: Context) {
     /** Emitido quando o celular pede uma nova reprodução (para abrir o player na TV). */
     val playRequested: SharedFlow<String> get() = _playRequested
 
+    /**
+     * Os comandos chegam pela thread do WebSocket (Java-WebSocket), mas o ExoPlayer
+     * só aceita chamadas na **thread principal** — o Looper em que ele foi criado.
+     * Sem esse despacho, `play()` lança "Player is accessed on the wrong thread", a
+     * reprodução nunca começa e a TV fica com a tela preta e o tempo "0 / 0".
+     */
     fun handle(command: RemoteCommand) {
+        mainHandler.post { apply(command) }
+    }
+
+    private fun apply(command: RemoteCommand) {
         when (command) {
             is RemoteCommand.Play -> {
                 _playRequested.tryEmit(command.title ?: "Reprodução remota")

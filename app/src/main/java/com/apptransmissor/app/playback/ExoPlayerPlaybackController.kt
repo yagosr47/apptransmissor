@@ -238,7 +238,8 @@ class ExoPlayerPlaybackController(
             durationMs = if (duration == C.TIME_UNSET || duration < 0) 0L else duration,
             bufferedMs = player.bufferedPosition,
             volume = player.volume,
-            title = player.currentMediaItem?.mediaMetadata?.title?.toString()
+            title = player.currentMediaItem?.mediaMetadata?.title?.toString(),
+            error = player.playerError?.message
         )
     }
 

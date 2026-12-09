@@ -9,7 +9,9 @@ data class PlaybackState(
     val durationMs: Long = 0L,
     val bufferedMs: Long = 0L,
     val volume: Float = 1f,
-    val title: String? = null
+    val title: String? = null,
+    /** Mensagem de erro do player (ex.: fonte inacessível). `null` = sem erro. */
+    val error: String? = null
 )
 
 /** Faixa de áudio disponível (da lista de Tracks do Media3). */

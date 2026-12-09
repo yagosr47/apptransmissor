@@ -27,11 +27,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import com.apptransmissor.app.R
 import com.apptransmissor.app.ServiceLocator
 import com.apptransmissor.app.core.util.Formatters
 import com.apptransmissor.app.core.ui.focus.LocalTvCursorController
@@ -146,6 +148,20 @@ fun TvPlayerScreen(
                 text = state.title ?: item?.title.orEmpty(),
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium
+            )
+        }
+
+        // Se a fonte falhar (URL inacessível, mimeType errado etc.), mostra o erro
+        // em vez de deixar só a tela preta.
+        state.error?.let { message ->
+            Text(
+                text = stringResource(R.string.erro_reproducao, message),
+                color = Color(0xFFFF6B6B),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .background(Color(0xAA000000))
+                    .padding(24.dp)
             )
         }
 
