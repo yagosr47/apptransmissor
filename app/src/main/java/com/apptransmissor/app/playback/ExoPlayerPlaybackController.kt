@@ -239,7 +239,13 @@ class ExoPlayerPlaybackController(
             bufferedMs = player.bufferedPosition,
             volume = player.volume,
             title = player.currentMediaItem?.mediaMetadata?.title?.toString(),
-            error = player.playerError?.message
+            // Sempre com uma mensagem legível: a TV não pode ficar só no preto.
+            error = player.playerError?.let { ex ->
+                val detail = ex.message
+                    ?: ex.cause?.message
+                    ?: ex.javaClass.simpleName
+                if (detail.isBlank()) "Erro na reprodução" else detail
+            }
         )
     }
 

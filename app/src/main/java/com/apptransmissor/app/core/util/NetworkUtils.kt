@@ -10,7 +10,8 @@ import java.util.Locale
  * Utilidades de rede local.
  *
  * O celular precisa saber o próprio IPv4 para servir os vídeos baixados à TV
- * (`http://<ip-do-celular>:8899/…`).
+ * (`http://<ip-do-celular>:8899/…`). A TV só consegue baixar se o endereço for o
+ * da rede local (Wi-Fi) — se o celular estiver no 4G, o IP não é alcançável.
  */
 object NetworkUtils {
 
@@ -36,11 +37,28 @@ object NetworkUtils {
         )
     }.getOrNull()
 
-    /** Fall back: primeira interface ativa com IPv4 site-local (ex.: 192.168.x.x). */
+    /**
+     * Fall back: a primeira interface de rede local com IPv4 site-local.
+     *
+     * Evita interfaces de dados móveis (rmnet/ccmni), USB/tether, VPN e P2P —
+     * endereços desses tipos não são alcançáveis pela TV.
+     */
     private fun interfaceIpAddress(): String? = runCatching {
-        NetworkInterface.getNetworkInterfaces().toList()
+        val up = NetworkInterface.getNetworkInterfaces().toList()
             .filter { it.isUp && !it.isLoopback }
-            .flatMap { it.inetAddresses.toList() }
+        val local = up.filter { it.name.startsWith("wlan") || it.name.startsWith("eth") || it.name.startsWith("ap") }
+        val pool = local.ifEmpty {
+            up.filterNot {
+                it.name.startsWith("rmnet") ||
+                    it.name.startsWith("ccmni") ||
+                    it.name.startsWith("usb") ||
+                    it.name.startsWith("rndis") ||
+                    it.name.startsWith("tun") ||
+                    it.name.startsWith("dummy") ||
+                    it.name.startsWith("p2p")
+            }
+        }
+        pool.flatMap { it.inetAddresses.toList() }
             .filterIsInstance<Inet4Address>()
             .firstOrNull { !it.isLoopbackAddress && it.isSiteLocalAddress }
             ?.hostAddress

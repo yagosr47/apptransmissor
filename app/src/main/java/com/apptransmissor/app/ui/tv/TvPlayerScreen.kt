@@ -138,6 +138,8 @@ fun TvPlayerScreen(
             // A UI da TV desenha os próprios controles (barra + botões + cursor).
             useController = false
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+            // Mostra o "carregando" enquanto o ExoPlayer tenta abrir a fonte.
+            setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -204,6 +206,18 @@ fun TvPlayerScreen(
             pendingPositionMs = null
             progressFocused = false
         }
+    }
+
+    // Se a mídia não abrir em alguns segundos, avisa — nunca deixar só o preto.
+    var stalled by remember { mutableStateOf(false) }
+    LaunchedEffect(state.durationMs, state.error, state.isPlaying) {
+        if (state.error != null || state.durationMs > 0L || state.isPlaying) {
+            stalled = false
+            return@LaunchedEffect
+        }
+        stalled = false
+        delay(12_000)
+        stalled = true
     }
 
     // ------------------------------------------------------- prévia de frame
@@ -463,6 +477,19 @@ fun TvPlayerScreen(
             Text(
                 text = stringResource(R.string.erro_reproducao, message),
                 color = Color(0xFFFF6B6B),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .background(Color(0xAA000000))
+                    .padding(24.dp)
+            )
+        }
+
+        // Fonte ainda abrindo (ou travada): mostra o estado em vez do preto.
+        if (state.error == null && stalled) {
+            Text(
+                text = stringResource(R.string.tv_carregando),
+                color = Color(0xFFFFC107),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier
                     .align(Alignment.Center)

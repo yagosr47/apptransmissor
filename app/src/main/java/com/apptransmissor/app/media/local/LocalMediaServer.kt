@@ -1,6 +1,9 @@
 package com.apptransmissor.app.media.local
 
 import com.apptransmissor.app.data.model.MediaMime
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStream
@@ -9,7 +12,9 @@ import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -20,7 +25,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * A TV busca `http://<ip-do-celular>:8899/<arquivo>` e o ExoPlayer da TV faz o
  * playback direto do arquivo — sem transcodificação e sem espelhamento de tela.
  *
- * Suporta requisições `Range` (necessário para seek/arranque do player).
+ * Suporta requisições `Range` (necessário para seek/arranque do player) e expõe
+ * [requests]/[lastRequest] para o celular saber se a TV realmente baixou o arquivo.
  */
 class LocalMediaServer(
     private val directory: File,
@@ -28,8 +34,16 @@ class LocalMediaServer(
 ) {
 
     private val running = AtomicBoolean(false)
-    private val executor = Executors.newCachedThreadPool()
+    private var executor: ExecutorService? = null
     private var serverSocket: ServerSocket? = null
+
+    private val _requests = MutableStateFlow(0)
+    /** Quantas vezes um aparelho pediu um arquivo servido. */
+    val requests: StateFlow<Int> = _requests.asStateFlow()
+
+    private val _lastRequest = MutableStateFlow<String?>(null)
+    /** Caminho do último arquivo pedido (para diagnóstico). */
+    val lastRequest: StateFlow<String?> = _lastRequest.asStateFlow()
 
     /** Porta efetivamente escutada (útil quando `port` é 0, porta efêmera). */
     val boundPort: Int get() = serverSocket?.localPort ?: port
@@ -38,35 +52,51 @@ class LocalMediaServer(
 
     fun start() {
         if (!running.compareAndSet(false, true)) return
-        Thread({
-            runCatching {
-                val socket = ServerSocket()
-                socket.reuseAddress = true
-                socket.bind(InetSocketAddress(port))
-                serverSocket = socket
-                android.util.Log.i(
-                    "LocalMediaServer",
-                    "Servindo ${directory.absolutePath} na porta ${socket.localPort}"
-                )
-                while (running.get()) {
-                    val client = runCatching { socket.accept() }.getOrNull() ?: break
-                    executor.execute { serve(client) }
-                }
-            }.onFailure {
-                android.util.Log.w("LocalMediaServer", "Falha no servidor: ${it.message}")
-                running.set(false)
+        // Liga o socket na hora (a URL já sai com a porta certa). Se a porta
+        // padrão estiver ocupada, usa uma livre.
+        val socket = bind(port) ?: bind(0)
+        if (socket == null) {
+            running.set(false)
+            android.util.Log.w("LocalMediaServer", "Não foi possível abrir uma porta para servir os vídeos")
+            return
+        }
+        serverSocket = socket
+        val pool = Executors.newCachedThreadPool()
+        executor = pool
+        android.util.Log.i(
+            "LocalMediaServer",
+            "Servindo ${directory.absolutePath} na porta ${socket.localPort}"
+        )
+        Thread({ acceptLoop(socket, pool) }, "LocalMediaServer").start()
+    }
+
+    private fun acceptLoop(socket: ServerSocket, pool: ExecutorService) {
+        runCatching {
+            while (running.get()) {
+                val client = runCatching { socket.accept() }.getOrNull() ?: break
+                pool.execute { serve(client) }
             }
-        }, "LocalMediaServer").start()
+        }.onFailure {
+            android.util.Log.w("LocalMediaServer", "Falha no servidor: ${it.message}")
+        }.also { running.set(false) }
     }
 
     fun stop() {
         if (!running.compareAndSet(true, false)) return
         runCatching { serverSocket?.close() }
         serverSocket = null
-        executor.shutdown()
+        executor?.shutdown()
+        executor = null
     }
 
     // ---------------------------------------------------------------- interna
+
+    private fun bind(port: Int): ServerSocket? = runCatching {
+        ServerSocket().apply {
+            reuseAddress = true
+            bind(InetSocketAddress(port))
+        }
+    }.getOrNull()
 
     private fun serve(client: Socket) {
         runCatching {
@@ -95,6 +125,9 @@ class LocalMediaServer(
                     return
                 }
 
+                _requests.value += 1
+                _lastRequest.value = file.name
+
                 val type = contentType(file)
                 val length = file.length()
 
@@ -114,7 +147,11 @@ class LocalMediaServer(
                         write(header(200, type, length, null).toByteArray())
                         flush()
                     }
-                    file.inputStream().use { it.copyTo(socket.getOutputStream()) }
+                    file.inputStream().use { input ->
+                        input.copyTo(socket.getOutputStream())
+                    }
+                    // Garante que o último trecho saia antes de fechar o socket.
+                    runCatching { socket.getOutputStream().flush() }
                 }
             }
         }.onFailure {
@@ -160,8 +197,11 @@ class LocalMediaServer(
     }
 
     /** Resolve `/<arquivo>` para dentro de `downloads/` (sem path traversal). */
-    private fun resolve(path: String): File? {
-        val name = path.removePrefix("/").substringBefore('/')
+    private fun resolve(rawPath: String): File? {
+        val decoded = runCatching {
+            URLDecoder.decode(rawPath, StandardCharsets.UTF_8.name())
+        }.getOrDefault(rawPath)
+        val name = decoded.removePrefix("/").substringBefore('/')
         if (name.isEmpty() || name == "." || name == "..") return null
         val dirPath = directory.canonicalPath
         val file = File(directory, name)

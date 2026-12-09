@@ -15,7 +15,12 @@ import com.apptransmissor.app.transmit.CastConstants
 import com.apptransmissor.app.transmit.DiscoveredDevice
 import com.apptransmissor.app.transmit.Transmitter
 import com.apptransmissor.app.transmit.server.TvReceiver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.nio.charset.StandardCharsets
 
 /**
  * Localizador de serviços simples (sem Hilt, para manter o APK enxuto).
@@ -64,13 +69,51 @@ object ServiceLocator {
     }
 
     /**
-     * URL do celular para um arquivo baixado, ex.:
-     * `http://192.168.0.12:8899/meu-video.mp4`. `null` se o IP não for resolvido.
+     * URL do celular para um arquivo servido, ex.:
+     * `http://192.168.0.12:8899/meu-video.mp4`.
+     *
+     * `null` se o IP local não for resolvido (celular no 4G, sem Wi-Fi) — assim a
+     * TV não recebe um endereço que não alcança.
      */
     fun localMediaUrl(fileName: String): String? {
         val ip = NetworkUtils.localIpAddress(appContext) ?: return null
-        val port = localMediaServer?.boundPort ?: CastConstants.LOCAL_MEDIA_PORT
-        return "http://$ip:$port/$fileName"
+        val server = localMediaServer ?: return null
+        if (!server.isRunning) server.start()
+        val port = server.boundPort
+        return "http://$ip:$port/${encodePathSegment(fileName)}"
+    }
+
+    /** Codifica um nome de arquivo para caminho de URL (espaços, acentos etc.). */
+    private fun encodePathSegment(name: String): String = buildString {
+        for (ch in name) {
+            if (ch in 'A'..'Z' || ch in 'a'..'z' || ch in '0'..'9' || ch in ".-_~") {
+                append(ch)
+            } else {
+                for (b in ch.toString().toByteArray(StandardCharsets.UTF_8)) {
+                    append('%').append(String.format(java.util.Locale.US, "%02X", b.toInt() and 0xFF))
+                }
+            }
+        }
+    }
+
+    /**
+     * Testa em loopback se o servidor local está conseguindo servir [fileName].
+     * Usado antes de transmitir, para não enviar à TV um endereço que não responde.
+     */
+    suspend fun probeLocalMedia(fileName: String): Boolean {
+        val server = localMediaServer ?: return false
+        if (!server.isRunning) server.start()
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val name = encodePathSegment(fileName)
+                val conn = URL("http://127.0.0.1:${server.boundPort}/$name")
+                    .openConnection() as HttpURLConnection
+                conn.connectTimeout = 3_000
+                conn.readTimeout = 3_000
+                conn.requestMethod = "HEAD"
+                conn.responseCode == 200
+            }.getOrDefault(false)
+        }
     }
 
     // Sessão remota atual (para o celular controlar a TV).
