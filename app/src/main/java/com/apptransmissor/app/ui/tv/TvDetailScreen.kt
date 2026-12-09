@@ -90,12 +90,15 @@ fun TvDetailScreen(
                         .focusRequester(primaryFocus)
                         .tvFocus()
                 }
+                val canPlay = item.sources.isNotEmpty()
                 Button(
                     onClick = { onPlay(null, 0) },
-                    enabled = !item.isSeries,
+                    enabled = !item.isSeries && canPlay,
                     modifier = playModifier
                 ) {
-                    Text("Reproduzir")
+                    Text(
+                        if (canPlay) "Reproduzir" else stringResource(R.string.sem_fonte)
+                    )
                 }
                 val backModifier = if (cursor != null) {
                     Modifier.tvCursorTarget(cursor) { onBack() }.tvFocus()

@@ -234,6 +234,20 @@ Na aba **Extensões** (na TV e no celular), cole a URL de um manifesto/catálogo
 toque em **Adicionar e ativar**. O app baixa o JSON, valida e passa a exibir o conteúdo
 na Home. A extensão fica salva no aparelho (ative/desative/remova quando quiser).
 
+**A URL é usada exatamente como colada** — o app não acrescenta `/catalog.json`,
+`/manifest.json` ou qualquer outro caminho. Por isso o erro `HTTP 404` quase sempre
+indica que o endereço colado não é o arquivo JSON (por exemplo, a **página** do
+repositório no GitHub em vez do arquivo cru). Se você colar um link `github.com/.../blob/...`,
+o app converte automaticamente para `raw.githubusercontent.com`.
+
+**Padrão Stremio (`manifest.json`)** — se o JSON tiver `catalogs`, o app reconhece como
+um addon Stremio e monta uma faixa para cada entrada buscando `catalog/{tipo}/{id}.json`
+na mesma origem (ex.: `https://v3-cinemeta.strem.io/manifest.json`,
+`https://anime-kitsu.strem.fun/manifest.json`). Capas, títulos, ano e gênero aparecem na
+Home. **Atenção:** esses dois addons são catálogos de *metadados* — não fornecem fontes de
+vídeo. Os itens aparecem na Home, mas o botão de reprodução fica como **“Sem fonte
+disponível”** até você combinar com um addon que entregue streams.
+
 Formato aceito — manifesto com catálogo embutido, ou catálogo direto (`categories` ou
 `items` solto). Cada item aceita `id`, `title`, `description`, `posterUrl`, `backdropUrl`,
 `genre`, `year`, `rating`, `isSeries`, `sources`, `subtitles`, `episodes` e `durationMs`:

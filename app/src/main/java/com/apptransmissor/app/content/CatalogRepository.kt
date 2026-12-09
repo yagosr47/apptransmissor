@@ -94,15 +94,17 @@ object CatalogRepository {
      * Valida o manifesto e o catálogo antes de salvar.
      */
     suspend fun addExtension(url: String): Result<ExtensionInfo> {
-        if (url.isBlank()) {
+        // A URL é usada exatamente como colada (sem caminhos extras).
+        val normalized = ExtensionLoader.normalizeUrl(url)
+        if (normalized.isBlank()) {
             return Result.failure(IllegalArgumentException("Cole a URL do provedor"))
         }
         return runCatching {
-            val manifest = ExtensionLoader.fetchManifest(url)
+            val manifest = ExtensionLoader.fetchManifest(normalized)
             val info = ExtensionInfo(
                 id = manifest.id,
                 name = manifest.name,
-                url = url,
+                url = normalized,
                 enabled = true,
                 description = manifest.description,
                 version = manifest.version,
@@ -114,7 +116,15 @@ object CatalogRepository {
             store.save(saved)
             ProviderRegistry.register(provider)
             refresh()
-            _state.update { it.copy(message = "Extensão \"${saved.name}\" ativada") }
+            _state.update {
+                it.copy(
+                    message = if (itemCount == 0) {
+                        "Extensão \"${saved.name}\" ativada, mas o catálogo voltou vazio — confira a URL"
+                    } else {
+                        "Extensão \"${saved.name}\" ativada ($itemCount itens)"
+                    }
+                )
+            }
             saved
         }
     }

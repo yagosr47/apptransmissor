@@ -98,4 +98,98 @@ class ExtensionLoaderTest {
         val manifest = ExtensionLoader.parseManifest(body, "https://exemplo.com/f.json")
         assertTrue(manifest.id.isNotEmpty())
     }
+
+    @Test
+    fun detectsStremioManifest() {
+        val body = """
+        {
+          "id": "com.example.addon",
+          "version": "1.0.0",
+          "name": "Addon de Teste",
+          "description": "Manifesto no padrao Stremio",
+          "catalogs": [
+            { "type": "movie", "id": "top", "name": "Top Filmes" },
+            { "type": "series", "id": "popular", "name": "Populares" }
+          ],
+          "resources": ["catalog", "meta"],
+          "types": ["movie", "series"]
+        }
+        """.trimIndent()
+
+        val manifest = ExtensionLoader.parseManifest(body, "https://addon.exemplo.com/manifest.json")
+
+        assertTrue(manifest.isStremio)
+        assertEquals(2, manifest.stremioCatalogs.size)
+        assertEquals("movie", manifest.stremioCatalogs[0].type)
+        assertEquals("top", manifest.stremioCatalogs[0].id)
+        assertEquals(listOf("movie", "series"), manifest.stremioTypes)
+    }
+
+    @Test
+    fun customManifestIsNotDetectedAsStremio() {
+        val manifest = ExtensionLoader.parseManifest(catalogJson, "https://exemplo.com/manifest.json")
+        assertTrue(!manifest.isStremio)
+        assertTrue(manifest.stremioCatalogs.isEmpty())
+    }
+
+    @Test
+    fun parsesStremioCatalogMetas() {
+        val body = """
+        {
+          "metas": [
+            {
+              "id": "tt0111161",
+              "type": "movie",
+              "name": "Um Sonho de Liberdade",
+              "description": "Descricao",
+              "poster": "https://img.exemplo.com/tt0111161.jpg",
+              "background": "/bg/tt0111161.jpg",
+              "year": 1994,
+              "genres": ["Drama", "Crime"],
+              "certification": "14"
+            }
+          ]
+        }
+        """.trimIndent()
+
+        val items = ExtensionLoader.parseStremioCatalogBody(
+            body,
+            "https://addon.exemplo.com"
+        )
+
+        assertEquals(1, items.size)
+        val item = items[0]
+        assertEquals("tt0111161", item.id)
+        assertEquals("Um Sonho de Liberdade", item.title)
+        assertEquals(1994, item.year)
+        assertEquals("Drama", item.genre)
+        assertEquals("14", item.rating)
+        assertEquals("https://img.exemplo.com/tt0111161.jpg", item.posterUrl)
+        // Fundo relativo resolvido contra a origem do addon.
+        assertEquals("https://addon.exemplo.com/bg/tt0111161.jpg", item.backdropUrl)
+        // Stremio (Cinemeta/anime-kitsu) so traz metadados: nada de fontes.
+        assertTrue(item.sources.isEmpty())
+        assertTrue(!item.isSeries)
+    }
+
+    @Test
+    fun normalizeUrlKeepsExactAddress() {
+        // O app NAO acrescenta caminhos como /catalog.json ou /manifest.json.
+        assertEquals(
+            "https://exemplo.com/catalogo.json",
+            ExtensionLoader.normalizeUrl("https://exemplo.com/catalogo.json")
+        )
+        assertEquals(
+            "https://raw.githubusercontent.com/user/repo/main/catalog.json",
+            ExtensionLoader.normalizeUrl(
+                "https://github.com/user/repo/blob/main/catalog.json"
+            )
+        )
+        assertEquals(
+            "https://raw.githubusercontent.com/user/repo/main/catalog.json",
+            ExtensionLoader.normalizeUrl(
+                "  https://github.com/user/repo/blob/main/catalog.json\n"
+            )
+        )
+    }
 }

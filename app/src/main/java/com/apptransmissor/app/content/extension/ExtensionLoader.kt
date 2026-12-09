@@ -16,10 +16,17 @@ import java.net.URL
 /**
  * Baixa e converte um manifesto/catálogo externo (JSON) em dados do app.
  *
- * A URL colada pelo usuário pode apontar para:
- *  - um **manifesto** com `catalogUrl` (o catálogo fica em outro endereço);
+ * A URL colada pelo usuário é usada **exatamente como está** (nada de acrescentar
+ * `/catalog.json` ou `/manifest.json`) e pode apontar para:
+ *  - um **manifesto** com `catalogUrl` (o catálogo fica em outro endereço, relativo ou
+ *    absoluto);
  *  - um **manifesto** com as `categories` embutidas;
- *  - um **catálogo direto** (`{ "categories": [...] }` ou `{ "items": [...] }`).
+ *  - um **catálogo direto** (`{ "categories": [...] }` ou `{ "items": [...] }`);
+ *  - um **manifesto Stremio** (`manifest.json`), detectado por `catalogs`; as faixas são
+ *    montadas buscando `catalog/{tipo}/{id}.json` na mesma origem.
+ *
+ *  > Os metas do Stremio trazem capa/título/ano, mas **não** trazem fontes de vídeo.
+ *  > Addons como Cinemeta e anime-kitsu são catálogos de metadados.
  *
  * Esquema de um item (filme ou episódio de série):
  * ```
@@ -44,7 +51,8 @@ object ExtensionLoader {
 
     /** Baixa o manifesto (sem o catálogo) para cadastrar a extensão. */
     suspend fun fetchManifest(url: String): ExtensionManifest = withContext(Dispatchers.IO) {
-        parseManifest(fetch(url), url)
+        val normalized = normalizeUrl(url)
+        parseManifest(fetch(normalized), normalized)
     }
 
     /** Interpreta um corpo JSON de catálogo (também usado em testes). */
@@ -53,20 +61,42 @@ object ExtensionLoader {
 
     /** Baixa o manifesto e o catálogo, devolvendo as faixas prontas. */
     suspend fun load(info: ExtensionInfo): RemoteCatalog = withContext(Dispatchers.IO) {
-        val body = fetch(info.url)
-        val manifest = parseManifest(body, info.url)
-        val catalogJson = if (manifest.catalogUrl != null) {
-            JSONObject(fetch(manifest.catalogUrl))
-        } else {
-            JSONObject(body)
+        val url = normalizeUrl(info.url)
+        val body = fetch(url)
+        val manifest = parseManifest(body, url)
+        val catalogUrlRaw = manifest.catalogUrl
+        val categories = when {
+            // Padrão Stremio: cada `catalogs[]` vira uma faixa.
+            manifest.isStremio -> loadStremioCatalogs(url, manifest)
+            // Manifesto com o catálogo em outro endereço (aceita caminho relativo).
+            catalogUrlRaw != null -> {
+                val catalogUrl = resolve(catalogUrlRaw, url) ?: catalogUrlRaw
+                parseCategories(JSONObject(fetch(catalogUrl)), manifest.posterBase)
+            }
+            else -> parseCategories(JSONObject(body), manifest.posterBase)
         }
-        RemoteCatalog(
-            manifest = manifest,
-            categories = parseCategories(catalogJson, manifest.posterBase)
-        )
+        RemoteCatalog(manifest = manifest, categories = categories)
     }
 
     // ------------------------------------------------------------------ rede
+
+    /**
+     * Devolve a URL **exatamente** como colada pelo usuário — o app nunca acrescenta
+     * caminhos (`/catalog.json`, `/manifest.json`, ...). Só corrige:
+     *  - espaços/quebras nas bordas;
+     *  - página do GitHub (`/blob/…`, `/tree/…`, `/raw/…`) convertida para o arquivo
+     *    cru em `raw.githubusercontent.com` (página HTML do GitHub não é JSON e o
+     *    servidor responde 404/HTML).
+     */
+    fun normalizeUrl(raw: String): String {
+        val url = raw.trim().replace("\n", "").replace("\r", "")
+        val github = Regex("^https?://github\\.com/([^/]+)/([^/]+)/(?:blob|tree|raw)/([^/]+)/(.+)$")
+        github.find(url)?.let { match ->
+            val (user, repo, branch, path) = match.destructured
+            return "https://raw.githubusercontent.com/$user/$repo/$branch/${path.substringBefore('#')}"
+        }
+        return url
+    }
 
     private fun fetch(url: String): String {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -90,6 +120,24 @@ object ExtensionLoader {
     fun parseManifest(body: String, url: String): ExtensionManifest {
         val root = JSONObject(body)
         val fallbackId = deriveId(url)
+
+        // O padrão Stremio (`manifest.json`) declara `catalogs` e `resources`.
+        val stremioCatalogsArr = root.optJSONArray("catalogs")
+        val isStremio = stremioCatalogsArr != null
+        val stremioCatalogs = if (isStremio) {
+            (0 until stremioCatalogsArr.length()).mapNotNull { idx ->
+                val cat = stremioCatalogsArr.optJSONObject(idx) ?: return@mapNotNull null
+                StremioCatalogDto(
+                    type = cat.stringOr("type").ifEmpty { "movie" },
+                    id = cat.stringOr("id").ifEmpty { "catalog$idx" },
+                    name = cat.stringOr("name").ifEmpty { cat.stringOr("id") }
+                )
+            }
+        } else {
+            emptyList()
+        }
+        val typesArr = root.optJSONArray("types")
+
         return ExtensionManifest(
             id = root.stringOr("id").ifEmpty { fallbackId },
             name = root.stringOr("name").ifEmpty { fallbackId },
@@ -97,8 +145,75 @@ object ExtensionLoader {
             version = root.stringOr("version"),
             author = root.stringOr("author"),
             catalogUrl = root.stringOr("catalogUrl").ifEmpty { null },
-            posterBase = root.stringOr("posterBase")
+            posterBase = root.stringOr("posterBase"),
+            isStremio = isStremio,
+            stremioCatalogs = stremioCatalogs,
+            stremioTypes = typesArr?.let { arr ->
+                (0 until arr.length()).mapNotNull { idx ->
+                    arr.optString(idx, "").ifEmpty { null }
+                }
+            } ?: emptyList()
         )
+    }
+
+    /**
+     * Monta as faixas de um manifesto Stremio buscando `catalog/{tipo}/{id}.json`.
+     * Falhas em uma faixa não derrubam a extensão (ela só fica sem aquela faixa).
+     */
+    private suspend fun loadStremioCatalogs(
+        manifestUrl: String,
+        manifest: ExtensionManifest
+    ): List<MediaCategory> {
+        val origin = runCatching { originOf(manifestUrl) }.getOrDefault("")
+        if (origin.isEmpty()) return emptyList()
+        return manifest.stremioCatalogs.mapNotNull { cat ->
+            val endpoint = "${origin.trimEnd('/')}/catalog/${cat.type}/${cat.id}.json"
+            val body = runCatching { fetch(endpoint) }.getOrNull() ?: return@mapNotNull null
+            val items = parseStremioCatalogBody(body, origin)
+            if (items.isEmpty()) return@mapNotNull null
+            MediaCategory(
+                id = "stremio-${cat.type}-${cat.id}",
+                title = cat.name,
+                subtitle = cat.type,
+                items = items,
+                providerId = "ext"
+            )
+        }
+    }
+
+    /** Interpreta um corpo `catalog/{tipo}/{id}.json` do Stremio (usado em testes). */
+    fun parseStremioCatalogBody(body: String, posterBase: String): List<MediaItem> {
+        val metas = JSONObject(body).optJSONArray("metas") ?: JSONArray()
+        return (0 until metas.length()).mapNotNull { idx ->
+            metas.optJSONObject(idx)?.let { parseStremioMeta(it, posterBase) }
+        }
+    }
+
+    /** Converte um `meta` do Stremio em [MediaItem] (metadados: capa, título, ano). */
+    private fun parseStremioMeta(obj: JSONObject, posterBase: String): MediaItem {
+        val genres = obj.optJSONArray("genres")
+        val poster = obj.stringOr("poster").ifEmpty { obj.stringOr("logo") }.ifEmpty { null }
+        return MediaItem(
+            id = obj.stringOr("id").ifEmpty { obj.stringOr("name") },
+            title = obj.stringOr("name").ifEmpty { obj.stringOr("id") },
+            description = obj.stringOr("description"),
+            posterUrl = resolve(poster, posterBase),
+            backdropUrl = resolve(obj.stringOr("background").ifEmpty { null }, posterBase),
+            genre = if (genres != null && genres.length() > 0) genres.optString(0) else "Geral",
+            year = obj.optInt("year", 0),
+            rating = obj.stringOr("certification").ifEmpty { "L" },
+            sources = emptyList(),
+            subtitles = emptyList(),
+            durationMs = 0L,
+            episodes = emptyList()
+        )
+    }
+
+    /** `scheme://host[:port]` — base dos endpoints de um manifesto Stremio. */
+    private fun originOf(url: String): String {
+        val parsed = URL(url)
+        val port = if (parsed.port == -1) "" else ":${parsed.port}"
+        return "${parsed.protocol}://${parsed.host}$port"
     }
 
     fun parseCategories(root: JSONObject, posterBase: String): List<MediaCategory> {

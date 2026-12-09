@@ -62,4 +62,7 @@
     <string name="minha_lista">Minha lista</string>
     <string name="favoritar">Favoritar</string>
     <string name="favorito">Nos favoritos</string>
+
+    <!-- Detalhe -->
+    <string name="sem_fonte">Sem fonte disponível</string>
 </resources>
