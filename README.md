@@ -40,7 +40,11 @@ apptransmissor/
         │       │   └── util/Formatters.kt
         │       ├── data/
         │       │   ├── model/MediaModels.kt
-        │       │   └── repository/MediaRepository.kt   # catálogo HLS/DASH/MP4
+        │       │   └── repository/MediaRepository.kt   # fachada do catálogo embutido
+        │       ├── content/                            # sistema de extensões/provedores
+        │       │   ├── provider/{ContentProvider,ProviderRegistry,BuiltInCatalogProvider}.kt
+        │       │   ├── extension/{ExtensionModels,ExtensionStore,ExtensionLoader,RemoteCatalogProvider}.kt
+        │       │   └── CatalogRepository.kt            # agrega provedor embutido + extensões
         │       ├── playback/
         │       │   ├── VideoQuality.kt                  # Auto/4K/1080p/720p/480p
         │       │   ├── PlaybackState.kt
@@ -201,7 +205,75 @@ Sem `keystore.properties`, o `assembleRelease` usa o keystore de debug (só para
 
 ---
 
-## 6. CI/CD — GitHub Actions
+## 6. Sistema de extensões e provedores de conteúdo
+
+A Home deixou de usar um catálogo fixo e passou a agregar **provedores de conteúdo**
+(`content/provider`):
+
+- `ContentProvider` — contrato: `id`, `name` e `suspend fun categories()`.
+- `ProviderRegistry` — registra os provedores ativos.
+- `BuiltInCatalogProvider` — catálogo embutido com as quatro faixas **Filmes, Séries,
+  Animes e Doramas** (as duas últimas usam fluxos públicos de teste, só para demonstrar
+  o layout).
+- `CatalogRepository` — fonte única da Home: concatena o provedor embutido e as extensões
+  ativadas, expondo `StateFlow<State>` (categorias, extensões, carregamento).
+- `RemoteCatalogProvider` — adapta uma extensão (URL de um catálogo JSON) ao contrato
+  `ContentProvider`.
+
+### Ativando um provedor externo
+
+Na aba **Extensões** (na TV e no celular), cole a URL de um manifesto/catálogo JSON e
+toque em **Adicionar e ativar**. O app baixa o JSON, valida e passa a exibir o conteúdo
+na Home. A extensão fica salva no aparelho (ative/desative/remova quando quiser).
+
+Formato aceito — manifesto com catálogo embutido, ou catálogo direto (`categories` ou
+`items` solto). Cada item aceita `id`, `title`, `description`, `posterUrl`, `backdropUrl`,
+`genre`, `year`, `rating`, `isSeries`, `sources`, `subtitles`, `episodes` e `durationMs`:
+
+```json
+{
+  "id": "exemplo",
+  "name": "Provedor de Exemplo",
+  "catalogUrl": "https://exemplo.com/catalogo.json",
+  "posterBase": "https://exemplo.com/imagens/",
+  "categories": [
+    {
+      "id": "animes",
+      "title": "Animes",
+      "items": [
+        {
+          "id": "a1",
+          "title": "Título",
+          "description": "…",
+          "posterUrl": "capa.jpg",
+          "genre": "Animação",
+          "year": 2024,
+          "rating": "12",
+          "isSeries": true,
+          "sources": [ { "url": "https://…/video.m3u8", "mimeType": "application/x-mpegURL", "label": "1080p" } ],
+          "subtitles": [ { "url": "leg.vtt", "language": "pt-BR", "label": "Português", "mimeType": "text/vtt" } ],
+          "episodes": [
+            { "id": "a1e1", "number": 1, "title": "Episódio 1",
+              "sources": [ { "url": "https://…/e1.m3u8" } ] }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+Se `catalogUrl` for omitido, o próprio JSON é tratado como catálogo. O `mimeType` das
+fontes é opcional (deduzido de `.m3u8`/`.mpd`/`.mp4`) e `posterBase` resolve URLs
+relativas de capa.
+
+> **Sobre fontes específicas (ex.: "Anime Fire"):** o app **não** embute links de sites
+> de terceiros. O catálogo externo precisa ser fornecido como JSON (formato acima) e é
+> ativado pela aba **Extensões**. Assim o app permanece neutro em relação à fonte, e a
+> responsabilidade sobre o conteúdo exibido é da fonte que você configurar. O formato
+> acima é aberto: qualquer pessoa pode publicar um manifesto e compartilhar a URL.
+
+## 7. CI/CD — GitHub Actions
 
 O workflow em `.github/workflows/build.yml` compila o **app-debug.apk** e publica na aba
 **Releases** automaticamente:
@@ -217,7 +289,7 @@ O workflow em `.github/workflows/build.yml` compila o **app-debug.apk** e public
 A página `site/` usa esse link, então o fluxo é: push na `main` → Actions gera e publica o
 APK → você baixa na TV pelo navegador/Downloader.
 
-## 7. Notas de produção
+## 8. Notas de produção
 
 - **Receiver Cast customizado**: o `CastTransport` envia a URL direta + `customData`
   (timestamp/idiomas) para o receiver informado em `CastConstants.RECEIVER_APP_ID`. O

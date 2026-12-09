@@ -15,7 +15,7 @@ object MediaRepository {
 
     fun categories(): List<MediaCategory> = BuiltInCatalogProvider.categoriesSync()
 
-    fun allItems(): List<MediaItem> = BuiltInCatalogProvider.allItems()
+    fun allItems(): List<MediaItem> = BuiltInCatalogProvider.allItemsSync()
 
     fun findById(id: String): MediaItem? = BuiltInCatalogProvider.findById(id)
 
