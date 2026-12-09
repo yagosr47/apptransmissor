@@ -278,6 +278,23 @@ relativas de capa.
 Um modelo pronto para editar está em [`extensions/modelo.json`](extensions/modelo.json):
 hospede o JSON (por exemplo, no GitHub/Gist) e cole a URL na aba **Extensões**.
 
+### Extensão de exemplo (funcional)
+
+[`extensions/exemplo.json`](extensions/exemplo.json) é uma extensão **pronta e funcional**, com
+os mesmos fluxos públicos de teste do catálogo embutido (Big Buck Bunny em HLS/DASH/4K/MP4,
+Sintel e Tears of Steel) e uma série de dois episódios. Depois que o arquivo está na `main`,
+ele pode ser colado direto na aba **Extensões**:
+
+```
+https://raw.githubusercontent.com/yagosr47/apptransmissor/main/extensions/exemplo.json
+```
+
+Para hospedar a sua: GitHub (arquivo no repositório → *Raw*), Gist, Vercel/Netlify ou
+qualquer CDN que devolva o JSON com `Content-Type: application/json`.
+
+> **Aviso:** só use catálogos de fontes que você tem direito de reproduzir. O app não
+> embute e não indica provedores de conteúdo de terceiros justamente por política/ToS.
+
 > **Sobre fontes específicas (ex.: "Anime Fire"):** o app **não** embute links de sites
 > de terceiros. O catálogo externo precisa ser fornecido como JSON (formato acima) e é
 > ativado pela aba **Extensões**. Assim o app permanece neutro em relação à fonte, e a
