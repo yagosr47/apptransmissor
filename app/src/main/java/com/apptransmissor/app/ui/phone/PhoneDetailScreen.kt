@@ -120,14 +120,17 @@ fun PhoneDetailScreen(
                 Spacer(Modifier.height(12.dp))
                 Text(item.description, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(16.dp))
+                val canPlay = item.sources.isNotEmpty()
                 Button(
                     onClick = { onPlay(null, 0) },
-                    enabled = !item.isSeries,
+                    enabled = !item.isSeries && canPlay,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Reproduzir")
+                    Text(
+                        if (canPlay) "Reproduzir" else stringResource(R.string.sem_fonte)
+                    )
                 }
             }
 

@@ -24,7 +24,9 @@ data class ExtensionInfo(
  * Formatos aceitos:
  *  1. manifesto com `catalogUrl` (o catálogo é buscado em outro endereço);
  *  2. manifesto com `categories` embutidas;
- *  3. catálogo direto: `{ "categories": [ ... ] }` ou `{ "items": [ ... ] }`.
+ *  3. catálogo direto: `{ "categories": [ ... ] }` ou `{ "items": [ ... ] }`;
+ *  4. **manifesto Stremio** (`manifest.json`): detectado pela presença de
+ *     `catalogs`; as faixas são montadas buscando `catalog/{tipo}/{id}.json`.
  */
 data class ExtensionManifest(
     val id: String,
@@ -34,7 +36,20 @@ data class ExtensionManifest(
     val author: String = "",
     val catalogUrl: String? = null,
     val posterBase: String = "",
-    val categories: List<ExtensionCategoryDto> = emptyList()
+    val categories: List<ExtensionCategoryDto> = emptyList(),
+    /** `true` quando o JSON segue o padrão Stremio (`manifest.json`). */
+    val isStremio: Boolean = false,
+    /** Faixas declaradas em `catalogs` (padrão Stremio). */
+    val stremioCatalogs: List<StremioCatalogDto> = emptyList(),
+    /** Tipos de conteúdo do addon (`movie`, `series`, `anime`, ...). */
+    val stremioTypes: List<String> = emptyList()
+)
+
+/** Faixa de um manifesto no padrão Stremio. */
+data class StremioCatalogDto(
+    val type: String,
+    val id: String,
+    val name: String
 )
 
 /** Categoria de um manifesto externo (DTO de parsing). */
