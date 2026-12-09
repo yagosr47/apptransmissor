@@ -37,7 +37,7 @@ import com.apptransmissor.app.core.util.Formatters
 import com.apptransmissor.app.core.ui.focus.LocalTvCursorController
 import com.apptransmissor.app.core.ui.focus.tvCursorTarget
 import com.apptransmissor.app.core.ui.focus.tvFocus
-import com.apptransmissor.app.data.repository.MediaRepository
+import com.apptransmissor.app.content.CatalogRepository
 import com.apptransmissor.app.playback.ExoPlayerPlaybackController
 import com.apptransmissor.app.playback.MediaSpec
 import com.apptransmissor.app.playback.VideoQuality
@@ -75,7 +75,7 @@ fun TvPlayerScreen(
     val audioOptions by controller.audioOptions.collectAsStateWithLifecycle()
     val subtitleOptions by controller.subtitleOptions.collectAsStateWithLifecycle()
 
-    val item = remember(mediaId) { mediaId?.let { MediaRepository.findById(it) } }
+    val item = remember(mediaId) { mediaId?.let { CatalogRepository.findById(it) } }
     val episode = remember(item, episodeId) {
         item?.episodes?.firstOrNull { it.id == episodeId }
     }

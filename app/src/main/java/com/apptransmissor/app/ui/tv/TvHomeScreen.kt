@@ -1,7 +1,9 @@
 package com.apptransmissor.app.ui.tv
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,12 +16,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Border
-import androidx.tv.material3.CardDefaults
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Button
 import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,48 +37,46 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.apptransmissor.app.R
+import com.apptransmissor.app.content.CatalogRepository
 import com.apptransmissor.app.core.ui.focus.LocalTvCursorController
+import com.apptransmissor.app.core.ui.focus.TvCursorController
 import com.apptransmissor.app.core.ui.focus.tvCursorTarget
 import com.apptransmissor.app.core.ui.focus.tvFocus
 import com.apptransmissor.app.data.model.MediaItem
-import com.apptransmissor.app.data.repository.MediaRepository
 import com.apptransmissor.app.transmit.CastConstants
 import com.apptransmissor.app.ui.common.PosterImage
 
 /**
- * Tela inicial da TV: 100% navegável por D-Pad.
- *  - Abas (Filmes / Séries / Transmitir) com foco inicial;
- *  - Cards focáveis com escala + borda;
- *  - Nada de elementos que exijam toque na tela.
+ * Tela inicial da TV: 100% navegável por D-Pad (e pelo cursor virtual).
+ *
+ *  - Abas: Início (banner em destaque + carrosséis por categoria), Extensões e
+ *    Transmitir;
+ *  - O catálogo vem do [CatalogRepository] (provedor embutido + extensões).
  */
 @Composable
 fun TvHomeScreen(
     onOpenDetail: (String) -> Unit,
     onPlay: (String, String?, Int) -> Unit
 ) {
-    val categories = MediaRepository.categories()
+    val state by CatalogRepository.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { CatalogRepository.refresh() }
+
     var tab by remember { mutableIntStateOf(0) }
+    val cursor = LocalTvCursorController.current
     val firstTabFocus = remember { FocusRequester() }
     val firstCardFocus = remember { FocusRequester() }
-    val cursor = LocalTvCursorController.current
 
     val tabs = listOf(
-        stringResource(R.string.tv_tab_filmes),
-        stringResource(R.string.tv_tab_series),
+        stringResource(R.string.tv_tab_inicio),
+        stringResource(R.string.tv_tab_extensoes),
         stringResource(R.string.tv_tab_dispositivos)
     )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 48.dp, vertical = 32.dp)
+            .padding(horizontal = 48.dp, vertical = 28.dp)
     ) {
         Text(
             text = stringResource(R.string.app_name),
@@ -82,7 +90,7 @@ fun TvHomeScreen(
             text = "Cursor virtual: as setas movem a bolinha • OK clica • Menu liga/desliga",
             style = MaterialTheme.typography.bodySmall
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             tabs.forEachIndexed { index, label ->
@@ -105,55 +113,170 @@ fun TvHomeScreen(
             }
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
 
-        if (tab == 2) {
-            TvCastPanel()
-        } else {
-            val visible = categories.filter {
-                if (tab == 0) it.id != "cat-series" else it.id == "cat-series"
+        when (tab) {
+            0 -> TvCatalogContent(
+                state = state,
+                cursor = cursor,
+                onOpenDetail = onOpenDetail,
+                onPlay = onPlay,
+                firstCardFocus = firstCardFocus
+            )
+
+            1 -> TvExtensionsScreen()
+            else -> TvCastPanel()
+        }
+    }
+
+    LaunchedEffect(Unit) { runCatching { firstTabFocus.requestFocus() } }
+}
+
+/** Banner em destaque + carrossel horizontal para cada categoria. */
+@Composable
+private fun TvCatalogContent(
+    state: CatalogRepository.State,
+    cursor: TvCursorController?,
+    onOpenDetail: (String) -> Unit,
+    onPlay: (String, String?, Int) -> Unit,
+    firstCardFocus: FocusRequester
+) {
+    if (state.categories.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 48.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = stringResource(R.string.home_carregando),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                state.message?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, style = MaterialTheme.typography.bodyMedium)
+                }
             }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                visible.forEach { category ->
-                    item(key = category.id) {
-                        Column {
-                            Text(category.title, style = MaterialTheme.typography.titleLarge)
-                            Spacer(Modifier.height(12.dp))
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                                items(category.items, key = { it.id }) { item ->
-                                    val isFirst = category.items.firstOrNull()?.id == item.id
-                                    val cardModifier = if (cursor != null) {
-                                        Modifier.tvCursorTarget(
-                                            controller = cursor,
-                                            focusRequester = if (isFirst) firstCardFocus else null,
-                                            onClick = { onOpenDetail(item.id) }
-                                        )
-                                    } else {
-                                        Modifier.let {
-                                            if (isFirst) it.focusRequester(firstCardFocus) else it
-                                        }
-                                    }
-                                    TvMediaCard(
-                                        item = item,
-                                        onClick = { onOpenDetail(item.id) },
-                                        modifier = cardModifier
-                                    )
+        }
+        return
+    }
+
+    val featured = state.categories.firstOrNull { it.items.isNotEmpty() }?.items?.firstOrNull()
+
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        if (featured != null) {
+            item(key = "featured") {
+                TvFeaturedBanner(
+                    item = featured,
+                    cursor = cursor,
+                    onOpenDetail = onOpenDetail,
+                    onPlay = onPlay
+                )
+            }
+        }
+
+        state.categories.forEach { category ->
+            item(key = category.id) {
+                Column {
+                    Text(category.title, style = MaterialTheme.typography.titleLarge)
+                    category.subtitle?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        items(category.items, key = { it.id }) { item ->
+                            val isFirst = category.items.firstOrNull()?.id == item.id
+                            val modifier = if (cursor != null) {
+                                Modifier.tvCursorTarget(
+                                    controller = cursor,
+                                    focusRequester = if (isFirst) firstCardFocus else null,
+                                    onClick = { onOpenDetail(item.id) }
+                                )
+                            } else {
+                                Modifier.let {
+                                    if (isFirst) it.focusRequester(firstCardFocus) else it
                                 }
                             }
+                            TvMediaCard(
+                                item = item,
+                                onClick = { onOpenDetail(item.id) },
+                                modifier = modifier
+                            )
                         }
                     }
                 }
             }
         }
     }
+}
 
-    LaunchedEffect(tab) {
-        runCatching {
-            if (tab == 2) firstTabFocus.requestFocus() else firstCardFocus.requestFocus()
+/** Banner grande do conteúdo em destaque. */
+@Composable
+private fun TvFeaturedBanner(
+    item: MediaItem,
+    cursor: TvCursorController?,
+    onOpenDetail: (String) -> Unit,
+    onPlay: (String, String?, Int) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(280.dp)
+        ) {
+            PosterImage(
+                url = item.backdropUrl,
+                contentDescription = item.title,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x66000000))
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = stringResource(R.string.tv_destaque),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge
+        )
+        Text(item.title, style = MaterialTheme.typography.headlineSmall)
+        Text(
+            text = "${item.genre} • ${item.year} • ${item.rating}",
+            style = MaterialTheme.typography.bodySmall
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = item.description,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(
+                onClick = { onPlay(item.id, null, 0) },
+                modifier = cursor?.let { c ->
+                    Modifier.tvFocus().tvCursorTarget(c) { onPlay(item.id, null, 0) }
+                } ?: Modifier.tvFocus()
+            ) {
+                Text(stringResource(R.string.home_reproduzir))
+            }
+            Button(
+                onClick = { onOpenDetail(item.id) },
+                modifier = cursor?.let { c ->
+                    Modifier.tvFocus().tvCursorTarget(c) { onOpenDetail(item.id) }
+                } ?: Modifier.tvFocus()
+            ) {
+                Text(stringResource(R.string.home_detalhes))
+            }
         }
     }
 }
 
+/** Card de catálogo (capa + título), focável e clicável pelo cursor. */
 @Composable
 fun TvMediaCard(
     item: MediaItem,
@@ -201,6 +324,7 @@ fun TvMediaCard(
     }
 }
 
+/** Painel "Transmitir" (receptor local). */
 @Composable
 private fun TvCastPanel() {
     Column {

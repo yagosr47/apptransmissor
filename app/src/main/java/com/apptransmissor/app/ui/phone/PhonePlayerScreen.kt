@@ -59,7 +59,7 @@ import com.apptransmissor.app.core.util.Formatters
 import com.apptransmissor.app.data.model.Episode
 import com.apptransmissor.app.data.model.MediaItem
 import com.apptransmissor.app.data.model.VideoSource
-import com.apptransmissor.app.data.repository.MediaRepository
+import com.apptransmissor.app.content.CatalogRepository
 import com.apptransmissor.app.playback.AudioOption
 import com.apptransmissor.app.playback.ExoPlayerPlaybackController
 import com.apptransmissor.app.playback.MediaSpec
@@ -90,7 +90,7 @@ fun PhonePlayerScreen(
     val activity = context as? Activity
     val scope = rememberCoroutineScope()
 
-    val item: MediaItem? = remember(mediaId) { MediaRepository.findById(mediaId) }
+    val item: MediaItem? = remember(mediaId) { CatalogRepository.findById(mediaId) }
     val episode: Episode? = remember(item, episodeId) {
         item?.episodes?.firstOrNull { it.id == episodeId }
     }
@@ -223,7 +223,7 @@ fun PhonePlayerScreen(
                 subtitleOptions = subtitleOptions,
                 subtitleLanguage = subtitleLanguage,
                 onSubtitle = { subtitleLanguage = it; controller.setSubtitleLanguage(it) },
-                nextEpisode = item?.let { MediaRepository.nextEpisode(it, episode?.id) },
+                nextEpisode = item?.let { CatalogRepository.nextEpisode(it, episode?.id) },
                 onNext = { next -> onPlayNextEpisode(next.id) }
             )
         }

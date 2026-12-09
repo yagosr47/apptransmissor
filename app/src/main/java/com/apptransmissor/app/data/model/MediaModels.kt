@@ -59,5 +59,9 @@ data class MediaItem(
 data class MediaCategory(
     val id: String,
     val title: String,
-    val items: List<MediaItem>
+    val items: List<MediaItem>,
+    /** Texto auxiliar exibido no cabeçalho da faixa (ex.: "Demonstração"). */
+    val subtitle: String? = null,
+    /** Provedor que originou a faixa (para agrupar/identificar extensões). */
+    val providerId: String? = null
 )

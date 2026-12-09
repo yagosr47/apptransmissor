@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.apptransmissor.app.core.ui.focus.LocalTvCursorController
 import com.apptransmissor.app.core.ui.focus.tvCursorTarget
 import com.apptransmissor.app.core.ui.focus.tvFocus
-import com.apptransmissor.app.data.repository.MediaRepository
+import com.apptransmissor.app.content.CatalogRepository
 import com.apptransmissor.app.ui.common.PosterImage
 
 /** Detalhe do conteúdo na TV, com foco inicial no botão principal. */
@@ -36,7 +36,7 @@ fun TvDetailScreen(
     onBack: () -> Unit,
     onPlay: (episodeId: String?, sourceIndex: Int) -> Unit
 ) {
-    val item = remember(mediaId) { MediaRepository.findById(mediaId) }
+    val item = remember(mediaId) { CatalogRepository.findById(mediaId) }
     val primaryFocus = remember { FocusRequester() }
     val firstEpisodeFocus = remember { FocusRequester() }
     val cursor = LocalTvCursorController.current
