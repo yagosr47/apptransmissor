@@ -114,8 +114,8 @@ O `ui/tv/TvPlayerScreen.kt` desenha a interface por cima do `PlayerView` do Medi
 - **Comandos**: Voltar, −10 s, Play/Pausar, +10 s, Qualidade, Áudio e Legenda —
   com ícone + rótulo e realce de foco claro. Nenhuma informação técnica
   (frame/pts/resolução) é exibida.
-- **Saída**: sair do player (Voltar) ou do app (`onStop`) **para a reprodução,
-  inclusive o som**.
+- **Saída**: sair do player (Voltar) **para a reprodução** (`stop()`); sair do app
+  (`MainActivity.onStop`) **pausa e encerra o som**, para continuar depois.
 
 #### Busca e "Minha lista"
 
