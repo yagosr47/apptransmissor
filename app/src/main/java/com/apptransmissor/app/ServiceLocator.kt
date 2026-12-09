@@ -5,6 +5,7 @@ import android.content.Context
 import com.apptransmissor.app.content.CatalogRepository
 import com.apptransmissor.app.core.device.DevicePosture
 import com.apptransmissor.app.core.device.DevicePostureDetector
+import com.apptransmissor.app.data.repository.FavoritesRepository
 import com.apptransmissor.app.data.model.Episode
 import com.apptransmissor.app.data.model.MediaItem
 import com.apptransmissor.app.transmit.DiscoveredDevice
@@ -37,6 +38,7 @@ object ServiceLocator {
 
         // Catálogo da Home (provedor embutido + extensões salvas).
         CatalogRepository.init(app)
+        FavoritesRepository.init(app)
 
         if (posture == DevicePosture.TV) {
             tvReceiver = TvReceiver(app).also { it.start() }

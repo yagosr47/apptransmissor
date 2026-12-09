@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -35,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.apptransmissor.app.R
@@ -44,6 +46,7 @@ import com.apptransmissor.app.core.ui.focus.TvCursorController
 import com.apptransmissor.app.core.ui.focus.tvCursorTarget
 import com.apptransmissor.app.core.ui.focus.tvFocus
 import com.apptransmissor.app.data.model.MediaItem
+import com.apptransmissor.app.data.repository.FavoritesRepository
 import com.apptransmissor.app.transmit.CastConstants
 import com.apptransmissor.app.ui.common.PosterImage
 
@@ -132,7 +135,7 @@ fun TvHomeScreen(
     LaunchedEffect(Unit) { runCatching { firstTabFocus.requestFocus() } }
 }
 
-/** Banner em destaque + carrossel horizontal para cada categoria. */
+/** Busca + banner em destaque + "Minha lista" + carrosséis por categoria. */
 @Composable
 private fun TvCatalogContent(
     state: CatalogRepository.State,
@@ -141,6 +144,9 @@ private fun TvCatalogContent(
     onPlay: (String, String?, Int) -> Unit,
     firstCardFocus: FocusRequester
 ) {
+    val favorites by FavoritesRepository.ids.collectAsStateWithLifecycle()
+    var query by remember { mutableStateOf("") }
+
     if (state.categories.isEmpty()) {
         Box(
             modifier = Modifier
@@ -162,50 +168,121 @@ private fun TvCatalogContent(
         return
     }
 
+    val allItems = state.categories.flatMap { it.items }.distinctBy { it.id }
+    val favoriteItems = allItems.filter { it.id in favorites }
     val featured = state.categories.firstOrNull { it.items.isNotEmpty() }?.items?.firstOrNull()
+    val firstCategoryId = state.categories.firstOrNull()?.id
 
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        if (featured != null) {
-            item(key = "featured") {
-                TvFeaturedBanner(
-                    item = featured,
-                    cursor = cursor,
-                    onOpenDetail = onOpenDetail,
-                    onPlay = onPlay
+    Column(modifier = Modifier.fillMaxSize()) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text(stringResource(R.string.buscar_hint)) },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 14.dp)
+        )
+
+        if (query.isNotBlank()) {
+            val results = CatalogRepository.filter(state.categories, query)
+            if (results.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.buscar_nenhum, query),
+                    style = MaterialTheme.typography.bodyMedium
                 )
-            }
-        }
-
-        state.categories.forEach { category ->
-            item(key = category.id) {
-                Column {
-                    Text(category.title, style = MaterialTheme.typography.titleLarge)
-                    category.subtitle?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                        items(category.items, key = { it.id }) { item ->
-                            val isFirst = category.items.firstOrNull()?.id == item.id
-                            val modifier = if (cursor != null) {
-                                Modifier.tvCursorTarget(
-                                    controller = cursor,
-                                    focusRequester = if (isFirst) firstCardFocus else null,
-                                    onClick = { onOpenDetail(item.id) }
-                                )
-                            } else {
-                                Modifier.let {
-                                    if (isFirst) it.focusRequester(firstCardFocus) else it
-                                }
-                            }
-                            TvMediaCard(
-                                item = item,
-                                onClick = { onOpenDetail(item.id) },
-                                modifier = modifier
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    results.forEach { category ->
+                        item(key = "search-${category.id}") {
+                            TvCategorySection(
+                                title = category.title,
+                                subtitle = category.subtitle,
+                                sectionItems = category.items,
+                                cursor = cursor,
+                                onOpenDetail = onOpenDetail
                             )
                         }
                     }
                 }
+            }
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                if (featured != null) {
+                    item(key = "featured") {
+                        TvFeaturedBanner(
+                            item = featured,
+                            cursor = cursor,
+                            onOpenDetail = onOpenDetail,
+                            onPlay = onPlay
+                        )
+                    }
+                }
+
+                if (favoriteItems.isNotEmpty()) {
+                    item(key = "favorites") {
+                        TvCategorySection(
+                            title = stringResource(R.string.minha_lista),
+                            subtitle = null,
+                            sectionItems = favoriteItems,
+                            cursor = cursor,
+                            onOpenDetail = onOpenDetail
+                        )
+                    }
+                }
+
+                state.categories.forEach { category ->
+                    item(key = category.id) {
+                        TvCategorySection(
+                            title = category.title,
+                            subtitle = category.subtitle,
+                            sectionItems = category.items,
+                            cursor = cursor,
+                            onOpenDetail = onOpenDetail,
+                            firstCardFocus = if (category.id == firstCategoryId) firstCardFocus else null
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Faixa com título + carrossel horizontal. */
+@Composable
+private fun TvCategorySection(
+    title: String,
+    subtitle: String?,
+    sectionItems: List<MediaItem>,
+    cursor: TvCursorController?,
+    onOpenDetail: (String) -> Unit,
+    firstCardFocus: FocusRequester? = null
+) {
+    Column {
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        subtitle?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall)
+        }
+        Spacer(Modifier.height(10.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            items(sectionItems, key = { it.id }) { item ->
+                val isFirst = sectionItems.firstOrNull()?.id == item.id
+                val modifier = if (cursor != null) {
+                    Modifier.tvCursorTarget(
+                        controller = cursor,
+                        focusRequester = firstCardFocus?.takeIf { isFirst },
+                        onClick = { onOpenDetail(item.id) }
+                    )
+                } else {
+                    Modifier.let {
+                        if (isFirst && firstCardFocus != null) it.focusRequester(firstCardFocus) else it
+                    }
+                }
+                TvMediaCard(
+                    item = item,
+                    onClick = { onOpenDetail(item.id) },
+                    modifier = modifier
+                )
             }
         }
     }

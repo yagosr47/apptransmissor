@@ -100,6 +100,14 @@ Como o controle remoto não tem touchscreen, `core/ui/focus/TvVirtualCursor.kt` 
 A integração é declarativa: `TvApp` envolve a UI com `TvCursorHost` e cada elemento
 clicável usa `Modifier.tvCursorTarget { ... }` (home, detalhe e player).
 
+#### Busca e "Minha lista"
+
+A Home (TV e celular) tem um campo de **busca** que filtra o catálogo por título e gênero
+em tempo real (`CatalogRepository.filter`), e uma faixa **Minha lista** com os itens
+favoritados. O favoritar fica na tela de detalhe (botão na TV, ícone de estrela no TopAppBar
+do celular) e é persistido no aparelho por `FavoritesRepository` (SharedPreferences), então
+a lista sobrevive a reinicializações.
+
 ### Passo 3 — Player de alta performance (Media3/ExoPlayer)
 - `playback/ExoPlayerPlaybackController.kt`: HLS (`.m3u8`), DASH (`.mpd`) e MP4,
   1080p/4K (sem teto no modo Auto).
@@ -282,8 +290,9 @@ O workflow em `.github/workflows/build.yml` compila o **app-debug.apk** e public
 **Releases** automaticamente:
 
 - **Gatilho:** `push` na branch `main` (ou disparo manual em *Actions → Run workflow*).
-- **Passos:** JDK 17 (temurin) → Gradle 8.13 → `gradle :app:assembleDebug` → publica/atualiza
-  a release de tag `latest` com o `app-debug.apk` (~27 MB).
+- **Passos:** JDK 17 (temurin) → Gradle 8.13 → `gradle :app:testDebugUnitTest` →
+  `gradle :app:assembleDebug` → publica/atualiza a release de tag `latest` com o
+  `app-debug.apk` (~27 MB).
 - **SDK:** a imagem `ubuntu-latest` do GitHub Actions já inclui o Android SDK (plataforma 36,
   build-tools e platform-tools), então não há etapa de instalação do SDK.
 - **Link estável do APK:**

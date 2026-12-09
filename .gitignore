@@ -11,3 +11,6 @@ local.properties
 *.keystore
 /keystore.properties
 /app/src/main/assets/downloads/
+
+# Logs de diagnostico do CI (temporarios)
+diag-output/

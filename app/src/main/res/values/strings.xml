@@ -54,4 +54,12 @@
     <string name="home_reproduzir">Reproduzir</string>
     <string name="home_detalhes">Detalhes</string>
     <string name="home_carregando">Carregando catálogo…</string>
+
+    <!-- Busca / Minha lista -->
+    <string name="buscar">Buscar</string>
+    <string name="buscar_hint">Buscar filmes, séries, animes…</string>
+    <string name="buscar_nenhum">Nenhum resultado para "%1$s"</string>
+    <string name="minha_lista">Minha lista</string>
+    <string name="favoritar">Favoritar</string>
+    <string name="favorito">Nos favoritos</string>
 </resources>

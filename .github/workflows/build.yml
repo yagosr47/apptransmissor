@@ -36,6 +36,9 @@ jobs:
       - name: Compilar app-debug.apk
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
+      - name: Rodar testes unitários
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+
       - name: Conferir o APK gerado
         run: ls -lh app/build/outputs/apk/debug/
 
