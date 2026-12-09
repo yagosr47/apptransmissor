@@ -254,7 +254,10 @@ object BuiltInCatalogProvider : ContentProvider {
     /** Versão síncrona (dados embutidos) para fachadas e testes. */
     fun categoriesSync(): List<MediaCategory> = buildCategories()
 
-    fun allItems(): List<MediaItem> = buildCategories().flatMap { it.items }
+    override suspend fun allItems(): List<MediaItem> = buildCategories().flatMap { it.items }
+
+    /** Versão síncrona (dados embutidos) para fachadas e testes. */
+    fun allItemsSync(): List<MediaItem> = buildCategories().flatMap { it.items }
 
     fun findById(itemId: String): MediaItem? =
         allItems().firstOrNull { it.id == itemId }
