@@ -186,7 +186,21 @@ Sem `keystore.properties`, o `assembleRelease` usa o keystore de debug (só para
 
 ---
 
-## 6. Notas de produção
+## 6. CI/CD — GitHub Actions
+
+O workflow em `.github/workflows/build.yml` compila o **app-debug.apk** e publica na aba
+**Releases** automaticamente:
+
+- **Gatilho:** `push` na branch `main` (ou disparo manual em *Actions → Run workflow*).
+- **Passos:** JDK 17 (temurin) → Android SDK (plataforma 36 + build-tools 35) → Gradle 8.13
+  → `gradle assembleDebug` → publica/atualiza a release de tag `latest`.
+- **Link estável do APK:**
+  `https://github.com/yagosr47/apptransmissor/releases/latest/download/app-debug.apk`
+
+A página `site/` usa esse link, então o fluxo é: push na `main` → Actions gera e publica o
+APK → você baixa na TV pelo navegador/Downloader.
+
+## 7. Notas de produção
 
 - **Receiver Cast customizado**: o `CastTransport` envia a URL direta + `customData`
   (timestamp/idiomas) para o receiver informado em `CastConstants.RECEIVER_APP_ID`. O
