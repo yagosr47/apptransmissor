@@ -39,7 +39,14 @@ jobs:
 
       - name: Gravar resultado no repositório
         run: |
-          gh api -X PUT "repos/yagosr47/apptransmissor/contents/diag-output/diag-${{ github.run_id }}.txt" \
-            -f message="diag output ${{ github.run_id }}" \
-            -f content="$(base64 -w0 diag.txt)" \
-            -f branch=arena/ab2b8db5-apptransmissor
+          TOKEN="${{ secrets.GITHUB_TOKEN }}"
+          B64="$(base64 -w0 diag.txt)"
+          BODY="$(jq -n --arg m "diag output ${{ github.run_id }}" --arg c "$B64" \
+            --arg b "arena/ab2b8db5-apptransmissor" '{message:$m, content:$c, branch:$b}')"
+          curl -sS -X PUT \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            -d "$BODY" \
+            "https://api.github.com/repos/yagosr47/apptransmissor/contents/diag-output/diag-${{ github.run_id }}.txt" \
+            -w "\nHTTP=%{http_code}\n"
