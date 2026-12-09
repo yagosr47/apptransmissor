@@ -204,12 +204,31 @@ Sem `keystore.properties`, o `assembleRelease` usa o keystore de debug (só para
 ## 5. Como testar o fluxo celular → TV
 
 1. Instale o app no **celular** e na **TV TCL (Google TV)**.
-2. Abra o app na TV: ela entra em modo receptor (WebView/NSD) e mostra
-   "Receptor ativo nesta TV".
-3. No celular, abra um vídeo e toque no ícone **Transmitir**.
-4. Escolha a TV (via Google Cast ou via rede local). O vídeo começa na TV em 1080p/4K,
-   enquanto o celular vira o controle remoto.
-5. Bloqueie a tela do celular: a TV continua reproduzindo (não há espelhamento).
+2. Abra o app na TV: ela entra em modo receptor (WebSocket/NSD) e mostra
+   "Receptor ativo nesta TV", junto com o **IP da TV** (ex.: `192.168.0.10`).
+3. No celular, abra a tela de um vídeo (detalhe) — lá ficam dois botões:
+   - **Transmitir** — manda a URL da fonte para a TV (a TV baixa direto, 1080p/4K);
+   - **Baixar e transmitir** — o celular baixa o arquivo e o serve para a TV.
+4. Escolha a TV na lista. Se ela não aparecer (mDNS bloqueado pelo roteador), use
+   **Adicionar TV pelo IP** na aba **Transmitir** e digite o IP mostrado na TV.
+5. A TV abre o player sozinha e reproduz; o celular vira o controle remoto
+   (play/pause, ±10 s, volume, qualidade, próximo episódio).
+6. Bloqueie a tela do celular: a TV continua reproduzindo (não há espelhamento).
+
+### Baixar e transmitir (modo offline)
+
+Para fontes que a TV não alcança (ou quando você quer assistir sem depender da
+fonte), o celular baixa o **arquivo direto** e o serve em `http://<ip-do-celular>:8899/`:
+
+- **Sem transcodificação** — o arquivo vai para a TV exatamente como baixado, na
+  qualidade máxima da fonte (1080p/4K);
+- **Limite de 5 horas por vídeo** (`DownloadLimits.MAX_DURATION_MS`) e rede de
+  segurança de 20 GB por arquivo;
+- apenas arquivos progressivos (MP4/MKV/WebM…); **HLS/DASH não** entram nesse modo
+  (precisariam de um fluxo de remux);
+- o servidor local (`media/local/LocalMediaServer.kt`) suporta `Range`, então o
+  seek do player da TV funciona;
+- os arquivos ficam em `filesDir/downloads` (não pedem permissão de armazenamento).
 
 ---
 
