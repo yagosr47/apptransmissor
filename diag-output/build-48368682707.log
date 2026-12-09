@@ -1,0 +1,4 @@
+w: file:///home/runner/work/apptransmissor/apptransmissor/app/build.gradle.kts:84:9: 'jvmTarget: String' is deprecated. Please migrate to the compilerOptions DSL. More details are here: https://kotl.in/u1r8ln
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so. Run with --info option to learn more.
+BUILD SUCCESSFUL in 1m 5s
+BUILD SUCCESSFUL in 22s
