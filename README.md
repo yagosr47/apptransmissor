@@ -1,1 +1,201 @@
-# apptransmissor
+# AppTransmissor
+
+Aplicativo Android / Google TV (Kotlin + Jetpack Compose) para streaming de mídia com
+**transmissão direta de URL do celular para a TV** — sem espelhamento de tela.
+
+O celular envia **apenas** a URL direta do vídeo, o timestamp exato, o idioma do áudio e a
+legenda selecionada. A TV baixa e reproduz o vídeo direto da fonte, na maior resolução
+disponível (1080p/4K), e o celular vira um controle remoto sincronizado.
+
+---
+
+## 1. Arquitetura e estrutura de pastas
+
+```
+apptransmissor/
+├── settings.gradle.kts              # repositórios (google + mavenCentral)
+├── build.gradle.kts                 # plugins (versões em libs.versions.toml)
+├── gradle.properties
+├── gradle/
+│   ├── libs.versions.toml           # TODAS as dependências e versões exatas
+│   └── wrapper/gradle-wrapper.properties
+├── keystore.properties.example      # modelo de assinatura do release
+└── app/
+    ├── build.gradle.kts             # minSdk 26, compileSdk 36, signing, R8
+    ├── proguard-rules.pro
+    └── src/
+        ├── main/
+        │   ├── AndroidManifest.xml          # leanback, banner, permissões mínimas
+        │   ├── assets/subtitles/*.vtt       # legendas .vtt (asset:///)
+        │   ├── res/                         # temas, cores, ícone adaptativo, banner 320x180
+        │   └── java/com/apptransmissor/app/
+        │       ├── AppTransmissorApplication.kt
+        │       ├── MainActivity.kt          # Activity única; detecta TV x celular
+        │       ├── ServiceLocator.kt        # receptor (TV) / transmissor (celular)
+        │       ├── core/
+        │       │   ├── device/DevicePosture.kt          # UiModeManager.UI_MODE_TYPE_TELEVISION
+        │       │   ├── ui/theme/{PhoneTheme,TvTheme}.kt # material3 mobile e androidx.tv.material3
+        │       │   ├── ui/focus/TvFocusModifiers.kt     # escala + borda de foco (D-Pad)
+        │       │   └── util/Formatters.kt
+        │       ├── data/
+        │       │   ├── model/MediaModels.kt
+        │       │   └── repository/MediaRepository.kt   # catálogo HLS/DASH/MP4
+        │       ├── playback/
+        │       │   ├── VideoQuality.kt                  # Auto/4K/1080p/720p/480p
+        │       │   ├── PlaybackState.kt
+        │       │   └── ExoPlayerPlaybackController.kt   # Media3 + seleção de trilhas
+        │       ├── transmit/
+        │       │   ├── protocol/Messages.kt             # JSON do protocolo
+        │       │   ├── DeviceDiscovery.kt               # Cast (MediaRouter) + NSD
+        │       │   ├── Transmitter.kt                   # fachada de envio
+        │       │   ├── PlayRequest.kt
+        │       │   ├── client/LocalRemoteClient.kt      # WebSocket do celular
+        │       │   └── server/{TvReceiver,LocalWebSocketServer,TvAdvertiser,TvPlaybackOrchestrator}.kt
+        │       ├── cast/{CastTransport,CastOptionsProviderImpl}.kt
+        │       └── ui/
+        │           ├── AppRoot.kt
+        │           ├── common/PosterImage.kt
+        │           ├── phone/  (PhoneApp, Home, Catalog, Detail, Player, Cast, Settings)
+        │           └── tv/     (TvApp, TvHomeScreen, TvDetailScreen, TvPlayerScreen)
+        └── test/ ...                                  # testes unitários
+```
+
+---
+
+## 2. As 5 etapas, e onde cada uma está
+
+### Passo 1 — Projeto multiplataforma e detecção de dispositivo
+- **Kotlin + Compose**, com `androidx.tv.material3` para a TV.
+- Detecção automática em `core/device/DevicePosture.kt`:
+  `UiModeManager.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION`, com fallback
+  por `PackageManager.FEATURE_LEANBACK` + ausência de `FEATURE_TOUCHSCREEN`.
+- `AndroidManifest.xml`: `android.software.leanback` com `required="false"`,
+  `android:banner="@drawable/tv_banner"` e `android:logo`, além dos intent-filters
+  `LAUNCHER` (celular) e `LEANBACK_LAUNCHER` (Google TV/TCL).
+- `MainActivity` aplica a interface certa (`AppRoot`) e trava a orientação da TV.
+
+### Passo 2 — Interfaces separadas e adaptadas
+- **TV** (`ui/tv/`): travada em `SCREEN_ORIENTATION_LANDSCAPE`, navegação 100% por D-Pad,
+  foco com `Modifier.tvFocus()` (escala + borda) em todos os cards/botões,
+  `FocusRequester` para foco inicial, sem nenhum elemento que exija toque.
+- **Celular** (`ui/phone/`): layout de toque com `NavigationBar` inferior, player que
+  rotaciona automaticamente para landscape (`SCREEN_ORIENTATION_SENSOR_LANDSCAPE`).
+
+### Passo 3 — Player de alta performance (Media3/ExoPlayer)
+- `playback/ExoPlayerPlaybackController.kt`: HLS (`.m3u8`), DASH (`.mpd`) e MP4,
+  1080p/4K (sem teto no modo Auto).
+- Seletor manual de qualidade (Auto/4K/1080p/720p/480p) via `TrackSelectionParameters`.
+- Troca de faixa de áudio por idioma (`setPreferredAudioLanguage`) ou por faixa
+  (`TrackSelectionOverride`).
+- Legendas `.srt`/`.vtt` anexadas ao `MediaItem` e selecionadas por idioma
+  (`setPreferredTextLanguage` + `setSelectTextByDefault`) ou desligadas
+  (`setTrackTypeDisabled(TRACK_TYPE_TEXT, true)`).
+
+### Passo 4 — Conexão celular ↔ TV (somente transmissão direta)
+- **Descoberta**: Google Cast SDK/MediaRouter (Chromecast integrado das TVs TCL) **e**
+  NSD/mDNS para o receptor local (`_apptransmissor._tcp.`).
+- **Receptor na TV**: `TvReceiver` sobe um WebSocket (`ws://0.0.0.0:8888`) + anúncio NSD.
+- **Regra de qualidade**: o payload é somente
+  `{url, mimeType, title, positionMs, audioLanguage, subtitleLanguage, qualityHeight}`.
+  **Nunca** é enviada imagem de tela. A TV baixa o vídeo direto da fonte em 1080p/4K;
+  a tela do celular pode ser bloqueada sem cortar a transmissão.
+- **Controle remoto**: `PhoneCastScreen` envia Play/Pause, ±10s, volume, qualidade e
+  próximo episódio; a TV devolve o estado (`RemoteEvent.State`) para sincronizar a UI.
+
+### Passo 5 — Instaladores (.APK)
+- Gradle/AGP configurados, `minSdk 26` (Android 8.0+), `compileSdk 36`, R8 + shrink de
+  recursos, permissões mínimas (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`).
+- Assinatura de release via `keystore.properties` (ou fallback para o keystore de debug).
+
+---
+
+## 3. Dependências exatas
+
+| Biblioteca | Versão |
+|---|---|
+| Android Gradle Plugin | 8.13.2 |
+| Gradle | 8.13 |
+| Kotlin | 2.2.21 |
+| Compose BOM | 2026.04.01 |
+| activity-compose | 1.13.0 |
+| navigation-compose | 2.8.9 |
+| core-ktx | 1.16.0 |
+| lifecycle | 2.9.4 |
+| **androidx.tv:tv-material** | **1.1.0** |
+| **androidx.tv:tv-foundation** | **1.0.0** |
+| **androidx.media3** (exoplayer, hls, dash, smoothstreaming, ui) | **1.11.1** |
+| play-services-cast-framework | 22.3.1 |
+| androidx.mediarouter | 1.8.0-beta01 |
+| org.java-websocket:Java-WebSocket | 1.6.0 |
+| io.coil-kt:coil-compose | 2.7.0 |
+| kotlinx-coroutines-android | 1.9.0 |
+
+> **Compatibilidade:** as versões acima são as estáveis atuais do Google Maven/Maven
+> Central. Se o Android Studio sinalizar exigência de `compileSdk` maior para alguma
+> biblioteca AndroidX, suba `compileSdk`/`targetSdk` em `app/build.gradle.kts` (e o AGP,
+> se necessário) — as APIs usadas aqui não mudam.
+
+---
+
+## 4. Como compilar
+
+Requisitos: JDK 17, Android SDK (plataforma 36, build-tools 35.0.0).
+
+```bash
+# 1. (Opcional) gerar o wrapper
+gradle wrapper --gradle-version 8.13
+
+# 2. Debug
+./gradlew :app:assembleDebug
+
+# 3. Release (assinado)
+./gradlew :app:assembleRelease
+```
+
+APKs gerados em `app/build/outputs/apk/debug/` e `app/build/outputs/apk/release/`.
+
+### Assinar o release de verdade
+
+```bash
+keytool -genkey -v -keystore apptransmissor-release.keystore \
+  -alias apptransmissor -keyalg RSA -keysize 2048 -validity 10000
+
+cp keystore.properties.example keystore.properties
+# preencha STORE_FILE/STORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD
+```
+
+Sem `keystore.properties`, o `assembleRelease` usa o keystore de debug (só para validação).
+
+### Testes
+
+```bash
+./gradlew :app:testDebugUnitTest
+```
+
+---
+
+## 5. Como testar o fluxo celular → TV
+
+1. Instale o app no **celular** e na **TV TCL (Google TV)**.
+2. Abra o app na TV: ela entra em modo receptor (WebView/NSD) e mostra
+   "Receptor ativo nesta TV".
+3. No celular, abra um vídeo e toque no ícone **Transmitir**.
+4. Escolha a TV (via Google Cast ou via rede local). O vídeo começa na TV em 1080p/4K,
+   enquanto o celular vira o controle remoto.
+5. Bloqueie a tela do celular: a TV continua reproduzindo (não há espelhamento).
+
+---
+
+## 6. Notas de produção
+
+- **Receiver Cast customizado**: o `CastTransport` envia a URL direta + `customData`
+  (timestamp/idiomas) para o receiver informado em `CastConstants.RECEIVER_APP_ID`. O
+  `Default Media Receiver` (`CC1AD845`) reproduz a URL, mas ignora o `customData`. Para
+  honrar timestamp/idioma de áudio/legenda no caminho Cast, publique um receiver web
+  próprio e troque o ID. O caminho **WebSocket local** já honra tudo isso nativamente.
+- **Segurança de rede**: `res/xml/network_security_config.xml` libera cleartext para o
+  receptor local (`ws://<ip-lan>:8888`) e fluxos HTTP. Em produção, restrinja aos
+  domínios reais.
+- **Catálogo**: `MediaRepository` usa fluxos públicos de teste. Substitua por Room/Retrofit.
+- **HDCP/4K**: o ExoPlayer negocia a maior variante da fonte; em TVs 4K o modo Auto
+  seleciona 2160p quando a rede comportar.

@@ -1,0 +1,118 @@
+package com.apptransmissor.app.ui.tv
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.tv.material3.Button
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.unit.dp
+import com.apptransmissor.app.core.ui.focus.tvFocus
+import com.apptransmissor.app.data.repository.MediaRepository
+import com.apptransmissor.app.ui.common.PosterImage
+
+/** Detalhe do conteúdo na TV, com foco inicial no botão principal. */
+@Composable
+fun TvDetailScreen(
+    mediaId: String,
+    onBack: () -> Unit,
+    onPlay: (episodeId: String?, sourceIndex: Int) -> Unit
+) {
+    val item = remember(mediaId) { MediaRepository.findById(mediaId) }
+    val primaryFocus = remember { FocusRequester() }
+    val firstEpisodeFocus = remember { FocusRequester() }
+
+    if (item == null) {
+        Column(Modifier.fillMaxSize().padding(48.dp)) {
+            Text("Conteúdo não encontrado", style = MaterialTheme.typography.titleLarge)
+        }
+        return
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(48.dp),
+        horizontalArrangement = Arrangement.spacedBy(32.dp)
+    ) {
+        PosterImage(
+            url = item.posterUrl,
+            contentDescription = item.title,
+            modifier = Modifier
+                .width(280.dp)
+                .height(400.dp)
+        )
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(item.title, style = MaterialTheme.typography.headlineSmall)
+            Text(
+                text = "${item.genre} • ${item.year} • ${item.rating}",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(item.description, style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(24.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(
+                    onClick = { onPlay(null, 0) },
+                    enabled = !item.isSeries,
+                    modifier = Modifier
+                        .focusRequester(primaryFocus)
+                        .tvFocus()
+                ) {
+                    Text("Reproduzir")
+                }
+                Button(onClick = onBack, modifier = Modifier.tvFocus()) {
+                    Text("Voltar")
+                }
+            }
+
+            if (item.isSeries) {
+                Spacer(Modifier.height(24.dp))
+                Text("Episódios", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(12.dp))
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 320.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(item.episodes, key = { it.id }) { episode ->
+                        val isFirst = episode == item.episodes.firstOrNull()
+                        Button(
+                            onClick = { onPlay(episode.id, 0) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .let { if (isFirst) it.focusRequester(firstEpisodeFocus) else it }
+                                .tvFocus()
+                        ) {
+                            Text("${episode.number}. ${episode.title}")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(item.isSeries) {
+        runCatching {
+            if (item.isSeries) firstEpisodeFocus.requestFocus() else primaryFocus.requestFocus()
+        }
+    }
+}

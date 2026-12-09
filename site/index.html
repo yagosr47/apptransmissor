@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AppTransmissor — Baixar</title>
+  <style>
+    :root {
+      --bg: #0E0E12;
+      --surface: #16161C;
+      --brand: #E5194D;
+      --brand-2: #FF668F;
+      --text: #F7E9EC;
+      --muted: #DCA1AB;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 32px;
+      max-width: 640px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+    }
+    .logo {
+      width: 88px; height: 88px;
+      margin: 0 auto 16px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, var(--brand), #7D0030);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px;
+    }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    p { color: var(--muted); line-height: 1.5; margin: 0 0 24px; }
+    .btn {
+      display: inline-block;
+      background: var(--brand-2);
+      color: #5E0B25;
+      font-weight: 700;
+      font-size: 20px;
+      padding: 16px 28px;
+      border-radius: 14px;
+      text-decoration: none;
+      transition: transform .1s ease, background .2s ease;
+    }
+    .btn:hover { background: #ff85a5; transform: translateY(-1px); }
+    .steps {
+      text-align: left;
+      margin: 24px 0 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: s;
+    }
+    .steps li {
+      counter-increment: s;
+      position: relative;
+      padding: 10px 0 10px 44px;
+      color: var(--text);
+      border-top: 1px solid rgba(255,255,255,.06);
+    }
+    .steps li::before {
+      content: counter(s);
+      position: absolute; left: 0; top: 10px;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--brand);
+      color: #fff;
+      font-size: 14px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    code {
+      background: rgba(255,255,255,.08);
+      padding: 2px 6px; border-radius: 6px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="logo">📺</div>
+    <h1>AppTransmissor</h1>
+    <p>Streaming de mídia com transmissão direta de URL do celular para a sua TV TCL (Google TV). Sem espelhamento de tela.</p>
+
+    <!--
+      Troque o href abaixo pelo endereço real do seu APK.
+      Exemplo com GitHub Releases:
+      https://github.com/SEU-USUARIO/apptransmissor/releases/latest/download/app-release.apk
+    -->
+    <a class="btn" id="downloadBtn" href="APK_URL_AQUI">⬇ Baixar APK (Android / TV)</a>
+
+    <ol class="steps">
+      <li>No seu celular ou computador, <strong>gere o APK de release</strong> (<code>./gradlew :app:assembleRelease</code>).</li>
+      <li>Suba o APK para o <strong>GitHub Releases</strong> (ou outro serviço de arquivos) e coloque o link no botão acima.</li>
+      <li>Na TV, abra o <strong>navegador</strong> (ou o app <strong>Downloader</strong>) e acesse <code>https://seuprojeto.vercel.app</code>.</li>
+      <li>Toque em <strong>Baixar APK</strong>, permita <strong>fontes desconhecidas</strong> e instale.</li>
+    </ol>
+  </main>
+</body>
+</html>
