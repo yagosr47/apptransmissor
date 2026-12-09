@@ -51,7 +51,11 @@ jobs:
           token = os.environ["GH_TOKEN"]
           path = "diag-output/build-%s.log" % os.environ["RUN_ID"]
           content = open("/tmp/log.b64").read()
-          data = json.dumps({"message": "ci log", "content": content}).encode()
+          data = json.dumps({
+              "message": "ci log",
+              "content": content,
+              "branch": "arena/ab2b8db5-apptransmissor",
+          }).encode()
           req = urllib.request.Request(
               "https://api.github.com/repos/yagosr47/apptransmissor/contents/" + path,
               data=data, method="PUT",

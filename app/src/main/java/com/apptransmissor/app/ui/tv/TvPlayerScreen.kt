@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -232,9 +233,10 @@ fun TvPlayerScreen(
 
     LaunchedEffect(pendingPositionMs, progressFocused) {
         val preview = previewPlayer
-        if (progressFocused && preview != null && pendingPositionMs != null) {
+        val target = pendingPositionMs
+        if (progressFocused && preview != null && target != null) {
             delay(200)
-            preview.seekTo(pendingPositionMs)
+            preview.seekTo(target)
         }
     }
 
