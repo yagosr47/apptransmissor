@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   compile:
@@ -35,10 +35,20 @@ jobs:
         continue-on-error: true
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace 2>&1 | tee -a build.log
 
-      - name: Upload do log
+      - name: Gravar log no repositório
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: build.log
-          if-no-files-found: ignore
+        env:
+          RUN_ID: ${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p diag-output
+          cp build.log "diag-output/build-${RUN_ID}.log" 2>/dev/null || \
+            echo "sem build.log" > "diag-output/build-${RUN_ID}.log"
+          base64 -w0 "diag-output/build-${RUN_ID}.log" > /tmp/log.b64
+          curl -s -o /tmp/resp.json -w "%{http_code}\n" -X PUT \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            "https://api.github.com/repos/yagosr47/apptransmissor/contents/diag-output/build-${RUN_ID}.log" \
+            --data "$(python3 -c 'import json;print(json.dumps({"message":"ci log","content":open("/tmp/log.b64").read()}))')"
+          cat /tmp/resp.json | head -c 300
